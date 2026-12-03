@@ -28,7 +28,9 @@ import {
   PhoneCall,
   Calendar,
   FileText,
-  Activity
+  Activity,
+  ArrowRightLeft,
+  Archive
 } from 'lucide-react';
 
 const Layout = ({ children }) => {
@@ -177,6 +179,9 @@ const Layout = ({ children }) => {
       { name: 'Outpass Approvals', path: '/outpasses', icon: FileText },
       { name: 'Manage All Users', path: '/users', icon: Users },
       { name: 'Classrooms', path: '/classrooms', icon: CalendarDays },
+      { name: 'Transfer Sections', path: '/semesters?tab=transfer', icon: ArrowRightLeft },
+      { name: 'End Semester', path: '/semesters?tab=semester', icon: GraduationCap },
+      { name: 'Past Semesters', path: '/semesters?tab=past', icon: Archive },
       { name: 'Faculty Contacts', path: '/faculty', icon: UserCheck },
       { name: 'Reports', path: '/reports', icon: FileSpreadsheet },
       { name: 'Gate Exit Clearance', path: '/watchman-dashboard', icon: DoorOpen },
@@ -208,6 +213,7 @@ const Layout = ({ children }) => {
     if (user?.role === 'HOD') {
       navLinks.push({ name: 'Manage Users', path: '/users', icon: Users });
       navLinks.push({ name: 'Data Backup', path: '/backup', icon: Database });
+      navLinks.push({ name: 'Past Semesters', path: '/semesters?tab=past', icon: Archive });
     }
     navLinks.push(
       { name: 'Attendance Timings', path: '/settings?tab=timings', icon: Clock },

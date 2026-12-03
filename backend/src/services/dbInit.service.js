@@ -117,6 +117,25 @@ async function ensureHODAccount() {
   }
 }
 
+const SEMESTER_ARCHIVES_SQL = `CREATE TABLE IF NOT EXISTS \`semester_archives\` (
+  \`id\` INT NOT NULL AUTO_INCREMENT,
+  \`semester_name\` VARCHAR(191) NOT NULL,
+  \`department\` VARCHAR(191) NULL,
+  \`classroom_id\` INT NULL,
+  \`class_name\` VARCHAR(191) NOT NULL,
+  \`room_number\` VARCHAR(191) NULL,
+  \`started_at\` DATETIME(3) NULL,
+  \`ended_at\` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  \`ended_by\` VARCHAR(191) NULL,
+  \`timetable_json\` LONGTEXT NULL,
+  \`logs_json\` LONGTEXT NULL,
+  \`students_json\` LONGTEXT NULL,
+  \`summary_json\` TEXT NULL,
+  PRIMARY KEY (\`id\`),
+  INDEX \`semester_archives_department_idx\` (\`department\`),
+  INDEX \`semester_archives_classroom_idx\` (\`classroom_id\`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`;
+
 async function initDatabaseSchema() {
   console.log('[Auto-Init] Checking MySQL database tables...');
   
@@ -203,6 +222,13 @@ async function initDatabaseSchema() {
         "UPDATE `students` SET `department` = 'Department of CSE(emerging Technologies)' WHERE `department` IS NULL"
       );
     } catch (e) {}
+  }
+
+  // Past semester archives (timetable/log snapshots taken when a semester is ended)
+  try {
+    await prisma.$executeRawUnsafe(SEMESTER_ARCHIVES_SQL);
+  } catch (e) {
+    console.warn('[Auto-Init] Could not ensure semester_archives table:', e.message);
   }
 
   // Always ensure SUPER_ADMIN and TE_HOD credentials are active

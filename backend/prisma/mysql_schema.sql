@@ -193,3 +193,23 @@ VALUES
   ('Absent Controller', 'ac123', '$2a$10$YcXb0398vYXHSw4MOCjFMeAkP4j1/Ppox5G9/MK7xmpKeJTE8Wcqq', 'ABSENT_CONTROLLER', NULL, NOW(), 0);
 
 SET FOREIGN_KEY_CHECKS = 1;
+
+-- Past semester archives (snapshot of timetable / faculty logs / attendance summary when a semester is ended)
+CREATE TABLE IF NOT EXISTS `semester_archives` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `semester_name` VARCHAR(191) NOT NULL,
+  `department` VARCHAR(191) NULL,
+  `classroom_id` INT NULL,
+  `class_name` VARCHAR(191) NOT NULL,
+  `room_number` VARCHAR(191) NULL,
+  `started_at` DATETIME(3) NULL,
+  `ended_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  `ended_by` VARCHAR(191) NULL,
+  `timetable_json` LONGTEXT NULL,
+  `logs_json` LONGTEXT NULL,
+  `students_json` LONGTEXT NULL,
+  `summary_json` TEXT NULL,
+  PRIMARY KEY (`id`),
+  INDEX `semester_archives_department_idx` (`department`),
+  INDEX `semester_archives_classroom_idx` (`classroom_id`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;

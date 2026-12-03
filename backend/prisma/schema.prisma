@@ -159,3 +159,24 @@ model AbsenteeCallLog {
 
   @@map("absentee_call_logs")
 }
+
+// Snapshot of a section's timetable, faculty logs and attendance summary taken when a semester is ended
+model SemesterArchive {
+  id            Int       @id @default(autoincrement())
+  semesterName  String    @map("semester_name")
+  department    String?
+  classroomId   Int?      @map("classroom_id")
+  className     String    @map("class_name")
+  roomNumber    String?   @map("room_number")
+  startedAt     DateTime? @map("started_at")
+  endedAt       DateTime  @default(now()) @map("ended_at")
+  endedBy       String?   @map("ended_by")
+  timetableJson String?   @db.LongText @map("timetable_json")
+  logsJson      String?   @db.LongText @map("logs_json")
+  studentsJson  String?   @db.LongText @map("students_json")
+  summaryJson   String?   @db.Text @map("summary_json")
+
+  @@index([department], map: "semester_archives_department_idx")
+  @@index([classroomId], map: "semester_archives_classroom_idx")
+  @@map("semester_archives")
+}

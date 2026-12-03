@@ -19,6 +19,7 @@ import WatchmanDashboard from './pages/WatchmanDashboard';
 import AODashboard from './pages/AODashboard';
 import OfficeDashboard from './pages/OfficeDashboard';
 import ExamCellDashboard from './pages/ExamCellDashboard';
+import SemesterManagement from './pages/SemesterManagement';
 import PWAUpdateNotification from './components/PWAUpdateNotification';
 import { ToastProvider } from './context/ToastContext';
 import CookieConsentBanner from './components/CookieConsentBanner';
@@ -251,6 +252,18 @@ const AppRoutes = () => {
           <PrivateRoute allowedRoles={['HOD', 'SUB_ADMIN', 'ABSENT_CONTROLLER']}>
             <Layout>
               <FingerprintSettings />
+            </Layout>
+          </PrivateRoute>
+        }
+      />
+
+      {/* Semester management (Super Admin) & Past Semesters (Super Admin + HOD) */}
+      <Route
+        path="/semesters"
+        element={
+          <PrivateRoute allowedRoles={['HOD', 'SUPER_ADMIN']}>
+            <Layout>
+              <SemesterManagement />
             </Layout>
           </PrivateRoute>
         }
