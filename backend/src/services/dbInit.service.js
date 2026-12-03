@@ -231,6 +231,13 @@ async function initDatabaseSchema() {
     console.warn('[Auto-Init] Could not ensure semester_archives table:', e.message);
   }
 
+  // Current (running) semester name of each section
+  try {
+    await prisma.$executeRawUnsafe(
+      "ALTER TABLE `classrooms` ADD COLUMN `current_semester` VARCHAR(191) NULL"
+    );
+  } catch (e) {} // column already exists
+
   // Always ensure SUPER_ADMIN and TE_HOD credentials are active
   await ensureSuperAdminAccount();
   await ensureHODAccount();

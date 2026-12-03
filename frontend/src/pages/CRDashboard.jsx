@@ -37,6 +37,16 @@ const CRDashboard = () => {
 
   // Faculty Schedule States
   const [classroom, setClassroom] = useState(null);
+  const [currentSemester, setCurrentSemester] = useState(null);
+
+  // Current semester name of the CR's section (set by Super Admin when a semester starts)
+  useEffect(() => {
+    if (!token) return;
+    fetch('/api/semesters/current', { headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setCurrentSemester(d?.semester || null))
+      .catch(() => {});
+  }, [token]);
   const [schedule, setSchedule] = useState([]);
   const [loadingSchedule, setLoadingSchedule] = useState(true);
   const [scheduleError, setScheduleError] = useState('');
@@ -477,6 +487,11 @@ const CRDashboard = () => {
           <h2 className="text-2xl font-bold text-customText dark:text-customText-dark mt-0.5">
             {classroom?.className || user?.className} Portal
           </h2>
+          {currentSemester && (
+            <span className="inline-block mt-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-primary/15 text-primary-dark dark:text-primary border border-primary/30">
+              🎓 {currentSemester}
+            </span>
+          )}
           <p className="text-sm text-customText-muted dark:text-customText-mutedDark">
             Logged in as Class Representative: <span className="font-semibold">{user?.name}</span>
           </p>

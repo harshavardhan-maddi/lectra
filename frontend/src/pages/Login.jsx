@@ -393,6 +393,7 @@ const Login = () => {
         rollNumber: matchedStudent.rollNumber,
         studentName: matchedStudent.name,
         section: matchedStudent.section,
+        semester: matchedStudent.semester || null,
         department: matchedStudent.department,
         studentMobile: matchedStudent.studentMobile,
         parentMobile: matchedStudent.parentMobile,
@@ -568,6 +569,7 @@ const Login = () => {
         rollNumber: certMatchedStudent.rollNumber,
         studentName: certMatchedStudent.name,
         section: certMatchedStudent.section,
+        semester: certMatchedStudent.semester || null,
         department: certMatchedStudent.department,
         certificateName: certificateName.trim(),
         purpose: certificatePurpose.trim(),
@@ -656,6 +658,7 @@ const Login = () => {
         rollNumber: blockMatchedStudent.rollNumber,
         studentName: blockMatchedStudent.name,
         section: blockMatchedStudent.section,
+        semester: blockMatchedStudent.semester || null,
         department: blockMatchedStudent.department,
         presentBlock: presentBlock.trim(),
         destinationArea: destinationArea.trim(),
@@ -1035,7 +1038,7 @@ const Login = () => {
                               Section Name
                             </span>
                             <p className="font-extrabold text-customText dark:text-customText-dark">
-                              {matchedStudent.section}
+                              {matchedStudent.section}{matchedStudent.semester ? ` • ${matchedStudent.semester}` : ''}
                             </p>
                           </div>
 
@@ -1184,7 +1187,7 @@ const Login = () => {
                         </div>
                         <div className="flex justify-between">
                           <span className="text-customText-muted font-bold">Section:</span>
-                          <span className="font-semibold">{submittedTicket.section}</span>
+                          <span className="font-semibold">{submittedTicket.section}{submittedTicket.semester ? ` • ${submittedTicket.semester}` : ''}</span>
                         </div>
                         <div className="flex justify-between">
                           <span className="text-customText-muted font-bold">Live Status:</span>
@@ -1350,7 +1353,7 @@ const Login = () => {
                               Department & Section
                             </span>
                             <p className="font-extrabold text-customText dark:text-customText-dark">
-                              {blockMatchedStudent.department || 'Engineering'} • {blockMatchedStudent.section}
+                              {blockMatchedStudent.department || 'Engineering'} • {blockMatchedStudent.section}{blockMatchedStudent.semester ? ` • ${blockMatchedStudent.semester}` : ''}
                             </p>
                           </div>
 
@@ -2031,7 +2034,7 @@ const Login = () => {
                               Department / Section
                             </span>
                             <p className="font-extrabold text-customText dark:text-customText-dark">
-                              {certMatchedStudent.department || 'Engineering'} • {certMatchedStudent.section}
+                              {certMatchedStudent.department || 'Engineering'} • {certMatchedStudent.section}{certMatchedStudent.semester ? ` • ${certMatchedStudent.semester}` : ''}
                             </p>
                           </div>
 
@@ -2166,7 +2169,7 @@ const Login = () => {
                           <span className="font-bold text-customText dark:text-customText-dark">
                             {submittedCert.department || 'College Department'}
                             {submittedCert.section && (
-                              <span className="text-xs text-customText-muted font-normal ml-1">({submittedCert.section})</span>
+                              <span className="text-xs text-customText-muted font-normal ml-1">({submittedCert.section}{submittedCert.semester ? ` • ${submittedCert.semester}` : ''})</span>
                             )}
                           </span>
                         </div>
@@ -2320,7 +2323,7 @@ const Login = () => {
                               </div>
                               <div>
                                 <span className="text-[10px] font-bold text-customText-muted uppercase block">Section</span>
-                                <p className="font-bold text-customText dark:text-customText-dark">{todayTicket.section}</p>
+                                <p className="font-bold text-customText dark:text-customText-dark">{todayTicket.section}{todayTicket.semester ? ` • ${todayTicket.semester}` : ''}</p>
                               </div>
                               <div>
                                 <span className="text-[10px] font-bold text-customText-muted uppercase block">Applied At</span>

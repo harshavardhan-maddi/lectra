@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS `classrooms` (
   `room_number` VARCHAR(191) NOT NULL,
   `class_name` VARCHAR(191) NOT NULL,
   `department` VARCHAR(191) NULL DEFAULT 'Department of CSE(emerging Technologies)',
+  `current_semester` VARCHAR(191) NULL,
   `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   PRIMARY KEY (`id`),
   UNIQUE KEY `classrooms_room_number_class_name_key` (`room_number`, `class_name`)

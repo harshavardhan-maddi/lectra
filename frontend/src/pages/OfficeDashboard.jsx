@@ -1010,7 +1010,7 @@ const OfficeDashboard = () => {
                             <div>
                               <span className="text-[10px] text-customText-muted uppercase font-bold block">Section / Department</span>
                               <span className="font-bold text-customText dark:text-customText-dark">
-                                {req.section || req.department || 'General'}
+                                {req.section || req.department || 'General'}{req.semester ? ` • ${req.semester}` : ''}
                               </span>
                             </div>
                           </div>
@@ -1911,7 +1911,7 @@ const OfficeDashboard = () => {
                 </div>
                 <div>
                   <span className="text-[10px] text-customText-muted uppercase block font-bold">Department / Section</span>
-                  <span className="font-semibold text-customText dark:text-customText-dark">{selectedRequest.section || selectedRequest.department || 'General'}</span>
+                  <span className="font-semibold text-customText dark:text-customText-dark">{selectedRequest.section || selectedRequest.department || 'General'}{selectedRequest.semester ? ` • ${selectedRequest.semester}` : ''}</span>
                 </div>
                 <div>
                   <span className="text-[10px] text-customText-muted uppercase block font-bold">Date of Request</span>

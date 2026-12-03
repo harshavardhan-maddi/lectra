@@ -1,5 +1,6 @@
 const prisma = require('../db');
 const { getTodayDay, getCurrentTimeInHHMM, getLocalDayBounds, STANDARD_PERIODS } = require('../utils/date');
+const { getCurrentSemesterMap } = require('../utils/semester');
 
 const getClassrooms = async (req, res) => {
   try {
@@ -30,6 +31,8 @@ const getClassrooms = async (req, res) => {
       studentCountMap[sc.section] = sc._count.id;
     });
 
+    const semesterMap = await getCurrentSemesterMap();
+
     const today = getTodayDay();
     const isSunday = today === 'Sunday';
 
@@ -47,6 +50,7 @@ const getClassrooms = async (req, res) => {
         status: 'College is on Holiday',
         currentPeriod: null,
         studentCount: studentCountMap[c.className] || 0,
+        currentSemester: semesterMap[c.className] || null,
       }));
       return res.json(holidayResponse);
     }
@@ -146,6 +150,7 @@ const getClassrooms = async (req, res) => {
         status,
         currentPeriod: currentPeriodInfo,
         studentCount: studentCountMap[classroom.className] || 0,
+        currentSemester: semesterMap[classroom.className] || null,
       });
     }
 

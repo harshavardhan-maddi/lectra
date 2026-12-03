@@ -1975,7 +1975,7 @@ const AbsentControllerDashboard = () => {
                             {ticket.rollNumber}
                           </span>
                           <span className="text-xs text-customText-muted font-medium">
-                            {ticket.section}
+                            {ticket.section}{ticket.semester ? ` • ${ticket.semester}` : ''}
                           </span>
                         </div>
                       </div>
@@ -2078,7 +2078,7 @@ const AbsentControllerDashboard = () => {
                       <td className="p-3 font-mono font-bold text-primary">{t.id}</td>
                       <td className="p-3">
                         <span className="font-bold block">{t.studentName}</span>
-                        <span className="text-[10px] text-customText-muted font-mono">{t.rollNumber} • {t.section}</span>
+                        <span className="text-[10px] text-customText-muted font-mono">{t.rollNumber} • {t.section}{t.semester ? ` • ${t.semester}` : ''}</span>
                       </td>
                       <td className="p-3 italic max-w-xs truncate">"{t.reason}"</td>
                       <td className="p-3 font-mono">{t.parentMobile}</td>

@@ -36,6 +36,7 @@ model Classroom {
   roomNumber String       @map("room_number")
   className  String       @map("class_name")
   department String?      @map("department") @default("Department of CSE(emerging Technologies)")
+  currentSemester String? @map("current_semester")
   createdAt  DateTime     @default(now()) @map("created_at")
   timetables Timetable[]
   logs       FacultyLog[]

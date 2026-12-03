@@ -463,7 +463,7 @@ const WatchmanDashboard = () => {
                         {isFaculty ? (ticket.facultyUserId || (ticket.applicantType === 'HOD' ? 'HOD' : isOffice ? 'Office Staff' : 'FACULTY')) : ticket.rollNumber}
                       </span>
                       <span className="text-xs text-customText-muted font-medium">
-                        {isFaculty ? (ticket.department || ticket.section) : ticket.section}
+                        {isFaculty ? (ticket.department || ticket.section) : `${ticket.section}${ticket.semester ? ` • ${ticket.semester}` : ''}`}
                       </span>
 
                       {isOffice && (

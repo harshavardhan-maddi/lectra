@@ -2115,7 +2115,7 @@ const FacultyDashboard = () => {
                                   {ticket.rollNumber}
                                 </span>
                                 <span className="text-xs font-bold text-purple-600 dark:text-purple-400">
-                                  Section {ticket.section}
+                                  Section {ticket.section}{ticket.semester ? ` • ${ticket.semester}` : ''}
                                 </span>
                               </div>
                             </div>

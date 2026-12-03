@@ -5,6 +5,7 @@ const prisma = require('../db');
 const authMiddleware = require('../middleware/auth.middleware');
 const roleMiddleware = require('../middleware/role.middleware');
 const { getTodayDay } = require('../utils/date');
+const { getCurrentSemesterForSection } = require('../utils/semester');
 
 const getTimingSettings = async () => {
   const defaults = {
@@ -292,6 +293,7 @@ router.post('/verify-outpass-student', async (req, res) => {
         rollNumber: student.rollNumber,
         name: student.name,
         section: student.section,
+        semester: await getCurrentSemesterForSection(student.section),
         department: student.department || 'Department of CSE(emerging Technologies)',
         studentMobile: student.studentMobile,
         parentMobile: student.parentMobile,

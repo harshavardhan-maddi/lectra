@@ -505,7 +505,7 @@ const OutpassTicketModal = ({ ticket, onClose }) => {
                         Department & Section
                       </td>
                       <td className="p-2 font-extrabold text-slate-950 border-r border-slate-300">
-                        {ticket.department || 'Engineering'} • {ticket.section}
+                        {ticket.department || 'Engineering'} • {ticket.section}{ticket.semester ? ` • ${ticket.semester}` : ''}
                       </td>
                       <td className="p-2 bg-slate-50 font-bold text-slate-600 border-r border-slate-300 text-[11px]">
                         Student Contact No.
@@ -560,7 +560,7 @@ const OutpassTicketModal = ({ ticket, onClose }) => {
                         Branch & Section
                       </td>
                       <td className="p-2 font-extrabold text-slate-950 border-r border-slate-300">
-                        {ticket.section}
+                        {ticket.section}{ticket.semester ? ` • ${ticket.semester}` : ''}
                       </td>
                       <td className="p-2 bg-slate-50 font-bold text-slate-600 border-r border-slate-300 text-[11px]">
                         Parent Contact No.

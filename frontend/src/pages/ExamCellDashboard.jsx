@@ -604,7 +604,7 @@ const ExamCellDashboard = () => {
                             <GraduationCap size={13} /> {req.rollNumber}
                           </span>
                           <span style={{ color: '#94a3b8', fontSize: 12, display: 'flex', alignItems: 'center', gap: 4 }}>
-                            <Building size={13} /> {req.section || req.department || '-'}
+                            <Building size={13} /> {req.section || req.department || '-'}{req.semester ? ` • ${req.semester}` : ''}
                           </span>
                           <span style={{ color: '#a5b4fc', fontSize: 12, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 4 }}>
                             <FileText size={13} /> {req.certificateName}

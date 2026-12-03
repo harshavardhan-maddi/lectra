@@ -1215,7 +1215,7 @@ const AODashboard = () => {
                                 {cert.rollNumber}
                               </span>
                               <span className="text-xs text-customText-muted font-medium">
-                                {cert.section} • {cert.department}
+                                {cert.section}{cert.semester ? ` • ${cert.semester}` : ''} • {cert.department}
                               </span>
                             </div>
                           </div>

@@ -3,6 +3,7 @@ const router = express.Router();
 const prisma = require('../db');
 const authMiddleware = require('../middleware/auth.middleware');
 const roleMiddleware = require('../middleware/role.middleware');
+const { getCurrentSemesterForSection, setCurrentSemester } = require('../utils/semester');
 
 // The semester_archives table is accessed with raw SQL so this feature works
 // even on servers where the Prisma client has not been regenerated.
@@ -64,9 +65,10 @@ router.post('/transfer', authMiddleware, roleMiddleware(['SUPER_ADMIN']), async 
 router.post('/end', authMiddleware, roleMiddleware(['SUPER_ADMIN']), async (req, res) => {
   const classroomIds = parseIds(req.body.classroomIds);
   const semesterName = (req.body.semesterName || '').trim();
+  const newSemesterName = (req.body.newSemesterName || '').trim();
 
-  if (classroomIds.length === 0 || !semesterName) {
-    return res.status(400).json({ message: 'Select at least one section and enter the ended semester name' });
+  if (classroomIds.length === 0 || !semesterName || !newSemesterName) {
+    return res.status(400).json({ message: 'Select at least one section and enter both the ended and the new semester names' });
   }
 
   try {
@@ -161,14 +163,40 @@ router.post('/end', authMiddleware, roleMiddleware(['SUPER_ADMIN']), async (req,
       archived.push(c.className);
     }
 
+    // The sections now run the new semester
+    await setCurrentSemester(classrooms.map((c) => c.id), newSemesterName);
+
     res.json({
-      message: `Semester "${semesterName}" ended for ${archived.length} section(s). Timetables cleared for the new semester.`,
+      message: `Semester "${semesterName}" ended for ${archived.length} section(s). New semester "${newSemesterName}" started with empty timetables.`,
       sections: archived,
     });
   } catch (error) {
     console.error('End semester error:', error);
     res.status(500).json({ message: 'Internal Server Error' });
   }
+});
+
+// POST /api/semesters/set-current — set/rename the running semester of sections without ending it (Super Admin only)
+router.post('/set-current', authMiddleware, roleMiddleware(['SUPER_ADMIN']), async (req, res) => {
+  const classroomIds = parseIds(req.body.classroomIds);
+  const semesterName = (req.body.semesterName || '').trim();
+  if (classroomIds.length === 0 || !semesterName) {
+    return res.status(400).json({ message: 'Select at least one section and enter the semester name' });
+  }
+  try {
+    const count = await setCurrentSemester(classroomIds, semesterName);
+    res.json({ message: `Current semester set to "${semesterName}" for ${count} section(s)` });
+  } catch (error) {
+    console.error('Set current semester error:', error);
+    res.status(500).json({ message: 'Internal Server Error' });
+  }
+});
+
+// GET /api/semesters/current?section=X — current semester of a section (CR defaults to own section)
+router.get('/current', authMiddleware, async (req, res) => {
+  const section = req.user.role === 'CR' ? req.user.className : req.query.section;
+  if (!section) return res.status(400).json({ message: 'Missing section' });
+  res.json({ section, semester: await getCurrentSemesterForSection(section) });
 });
 
 // Department scope: Super Admin sees all (optionally filtered), HOD only their own

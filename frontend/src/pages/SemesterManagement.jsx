@@ -39,6 +39,8 @@ const SemesterManagement = () => {
   const [search, setSearch] = useState('');
   const [targetDept, setTargetDept] = useState('');
   const [semesterName, setSemesterName] = useState('');
+  const [newSemesterName, setNewSemesterName] = useState('');
+  const [currentName, setCurrentName] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -151,13 +153,28 @@ const SemesterManagement = () => {
 
   const handleEndSemester = async () => {
     const name = semesterName.trim();
-    if (selected.length === 0 || !name) return;
-    if (!window.confirm(`End semester "${name}" for ${selected.length} section(s)?\n\n${selectedNames.join(', ')}\n\nTheir current timetables will be archived under "${name}" and cleared, so a new timetable can be assigned.`)) return;
-    const data = await post('/api/semesters/end', { classroomIds: selected, semesterName: name });
+    const next = newSemesterName.trim();
+    if (selected.length === 0 || !name || !next) return;
+    if (!window.confirm(`End semester "${name}" and start "${next}" for ${selected.length} section(s)?\n\n${selectedNames.join(', ')}\n\nTheir current timetables will be archived under "${name}" and cleared, so a new timetable can be assigned.`)) return;
+    const data = await post('/api/semesters/end', { classroomIds: selected, semesterName: name, newSemesterName: next });
     if (data) {
       setMessage(data.message);
       setSelected([]);
       setSemesterName('');
+      setNewSemesterName('');
+      loadClassrooms();
+    }
+  };
+
+  const handleSetCurrent = async () => {
+    const name = currentName.trim();
+    if (selected.length === 0 || !name) return;
+    if (!window.confirm(`Set the current semester of ${selected.length} section(s) to "${name}"?\n\nTimetables are NOT changed and nothing is archived.`)) return;
+    const data = await post('/api/semesters/set-current', { classroomIds: selected, semesterName: name });
+    if (data) {
+      setMessage(data.message);
+      setSelected([]);
+      setCurrentName('');
       loadClassrooms();
     }
   };
@@ -214,6 +231,7 @@ const SemesterManagement = () => {
               <th className="p-3">Section</th>
               <th className="p-3">Room</th>
               <th className="p-3">Department</th>
+              <th className="p-3">Current Semester</th>
               <th className="p-3 text-right">Students</th>
             </tr>
           </thead>
@@ -232,12 +250,13 @@ const SemesterManagement = () => {
                 <td className="p-3 font-bold text-customText dark:text-customText-dark">{c.className}</td>
                 <td className="p-3 text-customText-muted dark:text-customText-mutedDark">{c.roomNumber}</td>
                 <td className="p-3 text-xs text-customText-muted dark:text-customText-mutedDark">{shortDept(c.department)}</td>
+                <td className="p-3 text-xs font-semibold text-primary-dark dark:text-primary">{c.currentSemester || '—'}</td>
                 <td className="p-3 text-right text-customText dark:text-customText-dark">{c.studentCount ?? 0}</td>
               </tr>
             ))}
             {visibleClassrooms.length === 0 && (
               <tr>
-                <td colSpan={5} className="p-6 text-center text-xs text-customText-muted">No sections found.</td>
+                <td colSpan={6} className="p-6 text-center text-xs text-customText-muted">No sections found.</td>
               </tr>
             )}
           </tbody>
@@ -335,6 +354,21 @@ const SemesterManagement = () => {
                 className="glass-input w-full text-sm"
               />
             </div>
+            <div className="space-y-1">
+              <label className="text-[11px] font-bold uppercase tracking-wider text-customText-muted dark:text-customText-mutedDark">
+                New Semester Name
+              </label>
+              <input
+                value={newSemesterName}
+                onChange={(e) => setNewSemesterName(e.target.value)}
+                placeholder="e.g. 2025-26 Even Semester (III-II)"
+                maxLength={150}
+                className="glass-input w-full text-sm"
+              />
+              <p className="text-[11px] text-customText-muted dark:text-customText-mutedDark">
+                Shown on the CR dashboard and on student outpass / certificate requests.
+              </p>
+            </div>
             <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-800 dark:text-amber-300 flex gap-2">
               <AlertTriangle size={16} className="shrink-0" />
               <span>
@@ -344,12 +378,33 @@ const SemesterManagement = () => {
             </div>
             <button
               type="button"
-              disabled={busy || selected.length === 0 || !semesterName.trim()}
+              disabled={busy || selected.length === 0 || !semesterName.trim() || !newSemesterName.trim()}
               onClick={handleEndSemester}
               className="btn-primary w-full py-2 text-sm disabled:opacity-50"
             >
               {busy ? 'Ending semester...' : `End Semester for ${selected.length || ''} Section(s)`}
             </button>
+
+            <div className="pt-4 mt-2 border-t border-slate-200 dark:border-slate-800 space-y-2">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-customText-muted dark:text-customText-mutedDark">
+                Only set / correct current semester name
+              </p>
+              <input
+                value={currentName}
+                onChange={(e) => setCurrentName(e.target.value)}
+                placeholder="e.g. 2025-26 Odd Semester (III-I)"
+                maxLength={150}
+                className="glass-input w-full text-sm"
+              />
+              <button
+                type="button"
+                disabled={busy || selected.length === 0 || !currentName.trim()}
+                onClick={handleSetCurrent}
+                className="btn-secondary w-full py-2 text-xs disabled:opacity-50"
+              >
+                Set Current Semester (no archiving)
+              </button>
+            </div>
           </div>
         </div>
       )}
