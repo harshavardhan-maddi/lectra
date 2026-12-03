@@ -809,6 +809,8 @@ router.get('/absentees', authMiddleware, async (req, res) => {
         resObj.preExcusedStart = s.preExcusedStart;
         resObj.preExcusedEnd = s.preExcusedEnd;
         resObj.preExcusedReason = s.preExcusedReason;
+        // Total number of calls logged for this student on the queried date
+        resObj.callCount = callLogs.filter(cl => cl.studentId === s.id).length;
 
         // Check if student is pre-excused for the queried date
         const queryDateStr = date; // Format: "YYYY-MM-DD"

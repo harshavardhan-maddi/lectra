@@ -594,6 +594,37 @@ const AbsentControllerDashboard = () => {
     return true;
   });
 
+  // Today's call statistics (Late entries don't need a call, so they're excluded)
+  const absentOnly = absentees.filter(s => s.status === 'Absent');
+  const callStats = {
+    totalAbsentees: absentOnly.length,
+    totalCalls: absentOnly.reduce((sum, s) => sum + (s.callCount || 0), 0),
+    studentsCalled: absentOnly.filter(s => (s.callCount || 0) > 0).length,
+    answered: absentOnly.filter(s => s.callLog && !s.callLog.isPreExcused && s.callLog.answered).length,
+    preInformed: absentOnly.filter(s => s.callLog?.isPreExcused).length,
+  };
+  callStats.pending = absentOnly.filter(s => !s.callLog).length;
+
+  const renderCallStats = () => (
+    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 no-print">
+      {[
+        { label: 'Total Absentees', value: callStats.totalAbsentees, icon: <Users size={16} />, cls: 'text-red-600 bg-red-500/10' },
+        { label: 'Total Calls Made', value: callStats.totalCalls, icon: <PhoneCall size={16} />, cls: 'text-primary-dark dark:text-primary bg-primary/10' },
+        { label: 'Students Called', value: `${callStats.studentsCalled} / ${callStats.totalAbsentees}`, icon: <Phone size={16} />, cls: 'text-indigo-600 bg-indigo-500/10' },
+        { label: 'Answered', value: callStats.answered, icon: <CheckCircle size={16} />, cls: 'text-emerald-600 bg-emerald-500/10' },
+        { label: 'Pending Calls', value: callStats.pending, icon: <Clock size={16} />, cls: 'text-amber-600 bg-amber-500/10' },
+      ].map(card => (
+        <div key={card.label} className="glass-card p-4 border border-slate-200/50 dark:border-slate-800/45 flex items-center gap-3">
+          <div className={`p-2 rounded-xl ${card.cls}`}>{card.icon}</div>
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-wider text-customText-muted dark:text-customText-mutedDark">{card.label}</p>
+            <p className="text-lg font-extrabold text-customText dark:text-customText-dark">{card.value}</p>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+
   const morningAbsentees = filteredAbsentees.filter(s => s.attendanceSession === 'morning');
   const afternoonAbsentees = filteredAbsentees.filter(s => s.attendanceSession === 'afternoon');
   const filteredStudentsList = students.filter(s =>
@@ -841,6 +872,9 @@ const AbsentControllerDashboard = () => {
           ✓ {success}
         </div>
       )}
+
+      {/* Today's call count summary (Section / All Absentees tabs) */}
+      {(activeBoardTab === 'sectionWise' || activeBoardTab === 'allSections') && renderCallStats()}
 
       {/* SECTION 1: SECTION-WISE LAYOUT */}
       {activeBoardTab === 'sectionWise' && (
@@ -1143,7 +1177,7 @@ const AbsentControllerDashboard = () => {
                                           <span>
                                             {student.callLog.isPreExcused 
                                               ? 'Pre-informed Absent' 
-                                              : student.callLog.answered ? 'Answered' : 'Not Answered'}
+                                              : `${student.callLog.answered ? 'Answered' : 'Not Answered'}${student.callCount ? ` • ${student.callCount} call${student.callCount > 1 ? 's' : ''} today` : ''}`}
                                           </span>
                                         </p>
                                         {student.callLog.reason && (
@@ -1265,7 +1299,7 @@ const AbsentControllerDashboard = () => {
                                       <span>
                                         {student.callLog.isPreExcused 
                                           ? 'Pre-informed Absent' 
-                                          : student.callLog.answered ? 'Answered' : 'Not Answered'}
+                                          : `${student.callLog.answered ? 'Answered' : 'Not Answered'}${student.callCount ? ` • ${student.callCount} call${student.callCount > 1 ? 's' : ''} today` : ''}`}
                                       </span>
                                     </p>
                                     {student.callLog.reason && (
@@ -1699,7 +1733,7 @@ const AbsentControllerDashboard = () => {
                                         <span>
                                           {student.callLog.isPreExcused 
                                             ? 'Pre-informed Absent' 
-                                            : student.callLog.answered ? 'Answered' : 'Not Answered'}
+                                            : `${student.callLog.answered ? 'Answered' : 'Not Answered'}${student.callCount ? ` • ${student.callCount} call${student.callCount > 1 ? 's' : ''} today` : ''}`}
                                         </span>
                                       </p>
                                       {student.callLog.reason && (
@@ -1821,7 +1855,7 @@ const AbsentControllerDashboard = () => {
                                     <span>
                                       {student.callLog.isPreExcused 
                                         ? 'Pre-informed Absent' 
-                                        : student.callLog.answered ? 'Answered' : 'Not Answered'}
+                                        : `${student.callLog.answered ? 'Answered' : 'Not Answered'}${student.callCount ? ` • ${student.callCount} call${student.callCount > 1 ? 's' : ''} today` : ''}`}
                                     </span>
                                   </p>
                                   {student.callLog.reason && (
