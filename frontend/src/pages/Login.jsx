@@ -31,6 +31,7 @@ import {
 import logo from '../neclogo.png';
 import Loading from '../components/Loading';
 import OutpassTicketModal from '../components/OutpassTicketModal';
+import SubmissionSuccess from '../components/SubmissionSuccess';
 import { 
   lookupStudentByRollAndName, 
   submitOutpassApplication, 
@@ -131,6 +132,8 @@ const Login = () => {
   
   // Active ticket for Ticket Modal viewer
   const [activeTicket, setActiveTicket] = useState(null);
+  // Success celebration screen shown right after any application is submitted
+  const [successInfo, setSuccessInfo] = useState(null);
 
   // Student Service Tab: 'outpass' (Leave/Outpass) | 'block' (Out of Block Permission) | 'certificate' (Certificate Request)
   const [studentServiceTab, setStudentServiceTab] = useState('outpass');
@@ -404,9 +407,19 @@ const Login = () => {
 
       setSubmittedTicket(newTicket);
       setApplyStep(3);
-      
-      // Automatically open the Outpass Ticket modal without closing website
-      setActiveTicket(newTicket);
+
+      // Show success celebration; "View Slip" opens the Outpass Ticket modal
+      setSuccessInfo({
+        title: 'Leave Applied!',
+        subtitle: 'Your outpass request is awaiting parent call confirmation.',
+        refId: newTicket.id,
+        details: [
+          { label: 'Student', value: `${newTicket.studentName} (${newTicket.rollNumber})` },
+          { label: 'Leave Time', value: newTicket.leaveTime },
+          { label: 'Next Step', value: 'Parent Call → HOD Approval' },
+        ],
+        ticket: newTicket,
+      });
     } catch (err) {
       setVerifyError(err.message || 'Failed to submit application');
     } finally {
@@ -537,6 +550,15 @@ const Login = () => {
       setSubmittedCert(newCert);
       setCertNotFoundMode(false);
       setCertStep(3);
+      setSuccessInfo({
+        title: 'Certificate Requested!',
+        subtitle: 'Your request has been forwarded for processing.',
+        refId: newCert?.id,
+        details: [
+          { label: 'Student', value: `${newCert?.studentName || ''}${newCert?.rollNumber ? ` (${newCert.rollNumber})` : ''}` },
+          { label: 'Certificate', value: newCert?.certificateName },
+        ],
+      });
     } catch (err) {
       setCertManualError(err.message || 'Failed to submit certificate request');
     } finally {
@@ -578,6 +600,15 @@ const Login = () => {
       });
       setSubmittedCert(newCert);
       setCertStep(3);
+      setSuccessInfo({
+        title: 'Certificate Requested!',
+        subtitle: 'Your request has been forwarded for processing.',
+        refId: newCert?.id,
+        details: [
+          { label: 'Student', value: `${newCert?.studentName || ''}${newCert?.rollNumber ? ` (${newCert.rollNumber})` : ''}` },
+          { label: 'Certificate', value: newCert?.certificateName },
+        ],
+      });
     } catch (err) {
       setCertVerifyError(err.message || 'Failed to submit certificate request');
     } finally {
@@ -670,7 +701,17 @@ const Login = () => {
 
       setSubmittedBlockTicket(newTicket);
       setBlockStep(3);
-      setActiveTicket(newTicket);
+      setSuccessInfo({
+        title: 'Permission Requested!',
+        subtitle: 'Your out of block movement request was sent to HOD.',
+        refId: newTicket.id,
+        details: [
+          { label: 'Student', value: `${newTicket.studentName} (${newTicket.rollNumber})` },
+          { label: 'From → To', value: `${newTicket.presentBlock} → ${newTicket.destinationArea}` },
+          { label: 'Next Step', value: 'HOD Approval' },
+        ],
+        ticket: newTicket,
+      });
     } catch (err) {
       setBlockVerifyError(err.message || 'Failed to submit block movement application.');
     } finally {
@@ -2892,6 +2933,17 @@ const Login = () => {
         )}
 
       </div>
+
+      {/* 4b. Submission success celebration */}
+      <SubmissionSuccess
+        open={!!successInfo}
+        title={successInfo?.title}
+        subtitle={successInfo?.subtitle}
+        refId={successInfo?.refId}
+        details={successInfo?.details}
+        onViewSlip={successInfo?.ticket ? () => { setActiveTicket(successInfo.ticket); setSuccessInfo(null); } : undefined}
+        onClose={() => setSuccessInfo(null)}
+      />
 
       {/* 5. Active Ticket Viewer & Download Modal */}
       {activeTicket && (

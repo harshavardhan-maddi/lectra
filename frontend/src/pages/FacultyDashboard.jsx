@@ -32,6 +32,7 @@ import {
 } from 'lucide-react';
 import Loading from '../components/Loading';
 import OutpassTicketModal from '../components/OutpassTicketModal';
+import SubmissionSuccess from '../components/SubmissionSuccess';
 import { 
   applyFacultyLeave, 
   applyHodLeave,
@@ -180,6 +181,7 @@ const FacultyDashboard = () => {
   const [facultyHistoryTab, setFacultyHistoryTab] = useState('ACCEPTED');
   const [facultyTickets, setFacultyTickets] = useState([]);
   const [selectedTicketForModal, setSelectedTicketForModal] = useState(null);
+  const [successInfo, setSuccessInfo] = useState(null);
   const [showApplyModal, setShowApplyModal] = useState(false);
   const [leaveType, setLeaveType] = useState('FACULTY_ONE_HOUR'); // 'FACULTY_ONE_HOUR' or 'FACULTY_4PM'
   const [leaveDate, setLeaveDate] = useState(todayDate);
@@ -412,6 +414,18 @@ const FacultyDashboard = () => {
       setShowApplyModal(false);
       setLeavePurpose('');
       setTimeout(() => setLeaveSuccess(''), 5000);
+      setSuccessInfo({
+        title: 'Leave Applied!',
+        subtitle: `Your request was forwarded to ${isHodUser || isExamCellHead || isOfficeStaff ? 'the Administrative Officer (AO)' : isExamCellStaff ? 'the Exam Cell Head' : 'your HOD'} for approval.`,
+        refId: ticket?.id,
+        details: [
+          { label: 'Type', value: ({ FACULTY_4PM: '4:00 PM Permission', FACULTY_OD: 'Official Duty (OD)', FACULTY_ONE_HOUR: '1-Hour Permission', FACULTY_EARLY_OUT: 'Early Out' })[ticket?.type] || ticket?.type },
+          { label: 'Date', value: ticket?.date },
+          { label: 'Time', value: ticket?.leaveTime },
+        ],
+        ticket: ticket,
+      });
+
     } catch (err) {
       setLeaveError(err.message || 'Failed to submit application.');
     } finally {
@@ -2557,6 +2571,18 @@ const FacultyDashboard = () => {
           </div>
         </div>
       )}
+
+
+      {/* Submission success celebration */}
+      <SubmissionSuccess
+        open={!!successInfo}
+        title={successInfo?.title}
+        subtitle={successInfo?.subtitle}
+        refId={successInfo?.refId}
+        details={successInfo?.details}
+        onViewSlip={successInfo?.ticket ? () => { setSelectedTicketForModal(successInfo.ticket); setSuccessInfo(null); } : undefined}
+        onClose={() => setSuccessInfo(null)}
+      />
 
       {/* Official Leave & Gate Pass Ticket Modal */}
       {selectedTicketForModal && (

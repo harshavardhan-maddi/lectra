@@ -53,6 +53,7 @@ import {
   Building2
 } from 'lucide-react';
 import OutpassTicketModal from '../components/OutpassTicketModal';
+import SubmissionSuccess from '../components/SubmissionSuccess';
 import { 
   getAllOutpasses, 
   hodGrantOutpass, 
@@ -140,6 +141,7 @@ const Dashboard = ({ initialTab }) => {
   // HOD Outpass Approvals state
   const [outpassTickets, setOutpassTickets] = useState([]);
   const [selectedOutpassModalTicket, setSelectedOutpassModalTicket] = useState(null);
+  const [successInfo, setSuccessInfo] = useState(null);
   const [studentHistoryModalStudent, setStudentHistoryModalStudent] = useState(null);
   const [outpassActionSuccess, setOutpassActionSuccess] = useState('');
   const [outpassActionError, setOutpassActionError] = useState('');
@@ -180,7 +182,7 @@ const Dashboard = ({ initialTab }) => {
     setHodLeaveError('');
     setHodLeaveSuccess('');
     try {
-      await applyHodLeave({
+      const ticket = await applyHodLeave({
         hodUserId: user?.userId || user?.username || 'HOD',
         hodName: user?.name || 'Head of Department (HOD)',
         department: user?.department,
@@ -189,12 +191,20 @@ const Dashboard = ({ initialTab }) => {
         leaveTime: hodLeaveType === 'FACULTY_4PM' ? '04:00 PM' : hodLeaveTime,
         purpose: hodLeavePurpose
       });
-      setHodLeaveSuccess('HOD leave application submitted! Request forwarded to Administrative Officer (AO) for approval.');
       setHodLeavePurpose('');
-      setTimeout(() => {
-        setShowHodApplyModal(false);
-        setHodLeaveSuccess('');
-      }, 2000);
+      setShowHodApplyModal(false);
+      setSuccessInfo({
+        title: 'Leave Applied!',
+        subtitle: `Your request was forwarded to the Administrative Officer (AO) for approval.`,
+        refId: ticket?.id,
+        details: [
+          { label: 'Type', value: ({ FACULTY_4PM: '4:00 PM Permission', FACULTY_OD: 'Official Duty (OD)', FACULTY_ONE_HOUR: '1-Hour Permission', FACULTY_EARLY_OUT: 'Early Out' })[ticket?.type] || ticket?.type },
+          { label: 'Date', value: ticket?.date },
+          { label: 'Time', value: ticket?.leaveTime },
+        ],
+        ticket: ticket,
+      });
+
     } catch (err) {
       setHodLeaveError(err.message || 'Failed to submit HOD leave application');
     } finally {
@@ -3769,6 +3779,17 @@ const Dashboard = ({ initialTab }) => {
       )}
 
       {/* Official Outpass Ticket Modal for HOD */}
+      {/* Submission success celebration */}
+      <SubmissionSuccess
+        open={!!successInfo}
+        title={successInfo?.title}
+        subtitle={successInfo?.subtitle}
+        refId={successInfo?.refId}
+        details={successInfo?.details}
+        onViewSlip={successInfo?.ticket ? () => { setSelectedOutpassModalTicket(successInfo.ticket); setSuccessInfo(null); } : undefined}
+        onClose={() => setSuccessInfo(null)}
+      />
+
       {selectedOutpassModalTicket && (
         <OutpassTicketModal
           ticket={selectedOutpassModalTicket}

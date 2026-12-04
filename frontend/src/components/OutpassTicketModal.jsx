@@ -1,4 +1,4 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useState } from 'react';
 import logo from '../neclogo.png';
 import { maskPhoneNumber } from '../services/outpassService';
 import { 
@@ -15,11 +15,17 @@ import {
   Building2, 
   Check, 
   Download,
-  Award
+  Award,
+  Share2,
+  MapPin,
+  XCircle
 } from 'lucide-react';
 
 const OutpassTicketModal = ({ ticket, onClose }) => {
   const printAreaRef = useRef(null);
+  const trackerRef = useRef(null);
+  const [showTracker, setShowTracker] = useState(false);
+  const [shareNote, setShareNote] = useState('');
 
   useEffect(() => {
     const setupPrintContainer = () => {
@@ -224,6 +230,79 @@ const OutpassTicketModal = ({ ticket, onClose }) => {
 
   const statusInfo = getStatusBadge(ticket.status);
 
+  // ---------- Track Status: build the stage list for the live tracker ----------
+  const isExamCellStaff = ticket.applicantType === 'EXAM_CELL_STAFF';
+  const isExamCellHead = ticket.applicantType === 'EXAM_CELL_HEAD';
+  const isStaffTicket = isFaculty || isExamCellStaff || isExamCellHead;
+  const approverName = isExamCellStaff
+    ? 'Exam Cell Head'
+    : (isAoRoute || isExamCellHead) ? 'Administrative Officer (AO)' : 'Head of Department (HOD)';
+  const submittedAt = ticket.appliedDate
+    ? `${ticket.appliedDate}${ticket.appliedTime ? ` • ${ticket.appliedTime}` : ''}`
+    : (ticket.appliedAt ? new Date(ticket.appliedAt).toLocaleString() : '');
+
+  const trackerStages = isBlockMovement
+    ? [
+        { title: 'Application Submitted', desc: submittedAt },
+        { title: 'Approved by HOD', desc: 'Permitted to move out of block' },
+      ]
+    : isStaffTicket
+      ? [
+          { title: 'Application Submitted', desc: submittedAt },
+          { title: `Approved by ${approverName}`, desc: 'Forwarded to Security Head' },
+          { title: 'Departed Campus', desc: 'Gate exit recorded by security' },
+          { title: 'Returned / Closed', desc: ticket.inTime ? `Returned at ${ticket.inTime}` : 'Slip closed' },
+        ]
+      : [
+          { title: 'Application Submitted', desc: submittedAt },
+          { title: 'Parent Call Confirmed', desc: 'Verified by Absent Controller' },
+          { title: 'Approved by HOD', desc: 'Gate pass issued' },
+          { title: 'Exited Campus', desc: 'Gate exit recorded by security' },
+        ];
+
+  // statusInfo.step === number of completed stages (rejected => -1)
+  const completedCount = isRejected ? 1 : Math.min(Math.max(statusInfo.step, 1), trackerStages.length);
+  const visibleStages = isRejected
+    ? [trackerStages[0], { title: `Rejected by ${approverName}`, desc: ticket.hodAction?.remarks || ticket.aoAction?.remarks || ticket.rejectionReason || 'Application was not approved', rejected: true }]
+    : trackerStages;
+
+  const handleTrackStatus = () => {
+    setShowTracker((v) => {
+      const next = !v;
+      if (next) {
+        setTimeout(() => trackerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+      }
+      return next;
+    });
+  };
+
+  // ---------- Share ----------
+  const handleShare = async () => {
+    const who = ticket.studentName
+      ? `${ticket.studentName}${ticket.rollNumber ? ` (${ticket.rollNumber})` : ''}`
+      : (ticket.facultyName || ticket.staffName || ticket.hodName || '');
+    const text = [
+      isBlockMovement ? 'Out of Block Movement Pass' : isStaffTicket ? 'Staff Permission Slip' : 'Student Leave / Outpass Slip',
+      `Ref ID: ${ticket.id}`,
+      who && `Applicant: ${who}`,
+      `Status: ${statusInfo.label}`,
+      submittedAt && `Submitted: ${submittedAt}`,
+    ].filter(Boolean).join('\n');
+
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: `Slip ${ticket.id}`, text });
+        return;
+      }
+      await navigator.clipboard.writeText(text);
+      setShareNote('Slip details copied to clipboard');
+    } catch (err) {
+      if (err?.name === 'AbortError') return; // user cancelled share sheet
+      setShareNote('Unable to share on this device');
+    }
+    setTimeout(() => setShareNote(''), 2500);
+  };
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 overflow-y-auto bg-slate-950/85 backdrop-blur-sm animate-fade-in print:p-0 print:bg-white print:static modal-wrapper-fullscreen">
       
@@ -278,7 +357,57 @@ const OutpassTicketModal = ({ ticket, onClose }) => {
 
         {/* Scrollable Modal Content (Becomes Single Page Official Slip on Print) */}
         <div className="p-4 sm:p-6 overflow-y-auto print:overflow-visible print:p-0">
-          
+
+          {/* Live Status Tracker (toggled by "Track Status", hidden on print) */}
+          {showTracker && (
+            <div ref={trackerRef} className="mb-4 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/40 print:hidden animate-fade-in scroll-mt-4">
+              <div className="flex items-center justify-between mb-3">
+                <h4 className="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                  <MapPin size={14} className="text-primary" /> Application Status
+                </h4>
+                <span className={`px-2 py-0.5 rounded-md border text-[10px] font-bold ${statusInfo.color}`}>
+                  {isRejected ? 'Rejected' : completedCount >= visibleStages.length ? 'Completed' : 'In Progress'}
+                </span>
+              </div>
+              <ol className="relative">
+                {visibleStages.map((stage, idx) => {
+                  const done = !stage.rejected && idx < completedCount;
+                  const current = !isRejected && idx === completedCount;
+                  const isLast = idx === visibleStages.length - 1;
+                  return (
+                    <li key={stage.title} className="relative flex gap-3 pb-4 last:pb-0">
+                      {!isLast && (
+                        <span className={`absolute left-[11px] top-6 bottom-0 w-0.5 ${done ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700'}`} />
+                      )}
+                      <span className={`relative z-10 w-6 h-6 shrink-0 rounded-full flex items-center justify-center ${
+                        stage.rejected
+                          ? 'bg-rose-500 text-white'
+                          : done
+                            ? 'bg-emerald-500 text-white'
+                            : current
+                              ? 'bg-amber-400 text-white ring-4 ring-amber-400/25 animate-pulse'
+                              : 'bg-slate-200 dark:bg-slate-800 text-slate-400'
+                      }`}>
+                        {stage.rejected ? <XCircle size={14} /> : done ? <Check size={14} strokeWidth={3} /> : current ? <Clock size={12} /> : <span className="w-1.5 h-1.5 rounded-full bg-current" />}
+                      </span>
+                      <div className="min-w-0 pt-0.5">
+                        <p className={`text-xs font-black ${
+                          stage.rejected ? 'text-rose-600 dark:text-rose-400'
+                            : done ? 'text-slate-800 dark:text-slate-100'
+                            : current ? 'text-amber-700 dark:text-amber-400'
+                            : 'text-slate-400'
+                        }`}>
+                          {stage.title}{current ? ' — in progress' : ''}
+                        </p>
+                        {stage.desc && <p className="text-[11px] text-slate-500 dark:text-slate-400 break-words">{stage.desc}</p>}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+          )}
+
           {/* Prominent Alert (hidden on print) */}
           <div className={`mb-4 p-3 rounded-2xl border-2 flex items-center gap-3 font-black text-xs shadow-sm print:hidden ${
             isApproved 
@@ -936,26 +1065,33 @@ const OutpassTicketModal = ({ ticket, onClose }) => {
         </div>
 
         {/* Footer actions for modal (hidden on print) */}
-        <div className="px-6 py-3.5 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/30 flex justify-between items-center print:hidden shrink-0">
-          <span className="text-xs text-customText-muted dark:text-customText-mutedDark font-medium">
-            Single-page A4 official leave pass format.
-          </span>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={handlePrint}
-              className="btn-primary py-2 px-4 text-xs font-black flex items-center gap-1.5 shadow-sm cursor-pointer"
-            >
-              <Download size={14} />
-              <span>Download PDF Slip</span>
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              className="btn-secondary py-2 px-4 text-xs font-bold cursor-pointer"
-            >
-              Close
-            </button>
+        <div className="px-3 sm:px-6 py-3 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/30 print:hidden shrink-0">
+          {shareNote && (
+            <p className="mb-2 text-center text-[11px] font-bold text-emerald-700 dark:text-emerald-400 animate-fade-in">{shareNote}</p>
+          )}
+          <div className="grid grid-cols-4 gap-2">
+            {[
+              { label: 'Download', icon: Download, onClick: handlePrint, primary: true },
+              { label: 'Share', icon: Share2, onClick: handleShare },
+              { label: showTracker ? 'Hide Status' : 'Track Status', icon: MapPin, onClick: handleTrackStatus, active: showTracker },
+              { label: 'Close', icon: X, onClick: onClose },
+            ].map(({ label, icon: Icon, onClick, primary, active }) => (
+              <button
+                key={label}
+                type="button"
+                onClick={onClick}
+                className={`flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 py-2.5 px-1 sm:px-3 rounded-xl text-[11px] sm:text-xs font-black transition-all cursor-pointer active:scale-95 ${
+                  primary
+                    ? 'bg-primary text-white hover:bg-primary-dark shadow-md shadow-primary/20'
+                    : active
+                      ? 'bg-primary/10 text-primary border border-primary/40'
+                      : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
+                }`}
+              >
+                <Icon size={16} />
+                <span>{label}</span>
+              </button>
+            ))}
           </div>
         </div>
 

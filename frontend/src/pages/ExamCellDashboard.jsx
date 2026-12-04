@@ -16,6 +16,8 @@ import {
   getFacultyMonthlyLeaveUsage
 } from '../services/outpassService';
 import { COLLEGE_DEPARTMENTS } from './Login';
+import SubmissionSuccess from '../components/SubmissionSuccess';
+import OutpassTicketModal from '../components/OutpassTicketModal';
 import {
   FileText,
   Search,
@@ -94,6 +96,8 @@ const ExamCellDashboard = () => {
   const [headLeaveTime, setHeadLeaveTime] = useState('11:00');
   const [headLeavePurpose, setHeadLeavePurpose] = useState('');
   const [headLeaveSubmitting, setHeadLeaveSubmitting] = useState(false);
+  const [successInfo, setSuccessInfo] = useState(null);
+  const [slipTicket, setSlipTicket] = useState(null);
   const [headLeaveError, setHeadLeaveError] = useState('');
   const [headLeaveSuccess, setHeadLeaveSuccess] = useState('');
 
@@ -402,6 +406,18 @@ const ExamCellDashboard = () => {
       setHeadLeaveSuccess(`Permission request submitted! Ref: ${ticket.id}. Forwarded to AO.`);
       setShowHeadLeaveModal(false);
       setHeadLeavePurpose('');
+      setSuccessInfo({
+        title: 'Leave Applied!',
+        subtitle: `Your request was forwarded to the Administrative Officer (AO) for approval.`,
+        refId: ticket?.id,
+        details: [
+          { label: 'Type', value: ({ FACULTY_4PM: '4:00 PM Permission', FACULTY_OD: 'Official Duty (OD)', FACULTY_ONE_HOUR: '1-Hour Permission', FACULTY_EARLY_OUT: 'Early Out' })[ticket?.type] || ticket?.type },
+          { label: 'Date', value: ticket?.date },
+          { label: 'Time', value: ticket?.leaveTime },
+        ],
+        ticket: ticket,
+      });
+
       setTimeout(() => setHeadLeaveSuccess(''), 5000);
     } catch (err) {
       setHeadLeaveError(err.message || 'Failed to submit permission request.');
@@ -1201,6 +1217,21 @@ const ExamCellDashboard = () => {
             </form>
           </div>
         </div>
+      )}
+
+      {/* Submission success celebration */}
+      <SubmissionSuccess
+        open={!!successInfo}
+        title={successInfo?.title}
+        subtitle={successInfo?.subtitle}
+        refId={successInfo?.refId}
+        details={successInfo?.details}
+        onViewSlip={successInfo?.ticket ? () => { setSlipTicket(successInfo.ticket); setSuccessInfo(null); } : undefined}
+        onClose={() => setSuccessInfo(null)}
+      />
+
+      {slipTicket && (
+        <OutpassTicketModal ticket={slipTicket} onClose={() => setSlipTicket(null)} />
       )}
     </div>
   );
