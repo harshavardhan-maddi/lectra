@@ -6,14 +6,17 @@ const CookieConsentBanner = () => {
   const [show, setShow] = useState(false);
 
   useEffect(() => {
+    let timer;
     try {
       const consent = localStorage.getItem('lectra_cookie_consent');
       if (!consent) {
-        setShow(true);
+        // Wait until the intro splash has finished so the notice doesn't cover it
+        timer = setTimeout(() => setShow(true), 2700);
       }
     } catch (e) {
       setShow(false);
     }
+    return () => clearTimeout(timer);
   }, []);
 
   const handleAccept = () => {

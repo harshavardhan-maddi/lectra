@@ -192,11 +192,11 @@ const Login = () => {
 
     const fadeTimer = setTimeout(() => {
       setIntroFadeOut(true);
-    }, 2500);
+    }, 2000);
 
     const unmountTimer = setTimeout(() => {
       setIntroVisible(false);
-    }, 3200);
+    }, 2500);
 
     return () => {
       clearTimeout(progressTimer);
@@ -762,64 +762,66 @@ const Login = () => {
 
   return (
     <>
-      {/* 1. Intro Splash Screen */}
+      {/* 1. Intro Splash Screen — logo lockup reveal */}
       {introVisible && (
         <div
-          className={`fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden select-none transition-all duration-700 bg-gradient-to-br from-[#0b1230] via-[#1a2a6c] to-[#0b1230] ${
-            introFadeOut ? 'opacity-0 scale-105 pointer-events-none' : 'opacity-100 scale-100'
+          className={`fixed inset-0 z-50 flex items-center justify-center bg-[#F7F8FB] dark:bg-[#0B0F19] select-none transition-[opacity,transform] duration-500 ease-out ${
+            introFadeOut ? 'opacity-0 -translate-y-2 pointer-events-none' : 'opacity-100'
           }`}
+          aria-label="Lectra — Narasaraopeta Engineering College"
+          role="img"
         >
           <style>{`
-            @keyframes inLogo { 0% { opacity: 0; transform: scale(.4) rotate(-20deg) } 60% { opacity: 1; transform: scale(1.08) rotate(3deg) } 100% { transform: scale(1) rotate(0) } }
-            @keyframes inRing { 0% { transform: scale(.9); opacity: .55 } 100% { transform: scale(2.4); opacity: 0 } }
-            @keyframes inUp { from { opacity: 0; transform: translateY(18px); filter: blur(4px) } to { opacity: 1; transform: none; filter: none } }
-            @keyframes inShine { from { background-position: -200% 0 } to { background-position: 200% 0 } }
-            @keyframes inFloat { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-14px) } }
-            @keyframes inSpin { to { transform: rotate(360deg) } }
-            .in-logo { animation: inLogo .9s cubic-bezier(.2,1.2,.4,1) both }
-            .in-ring { animation: inRing 2.2s ease-out infinite }
-            .in-up { animation: inUp .7s ease-out both }
-            .in-shine { background: linear-gradient(90deg, #ffffff 20%, #a5b4fc 40%, #fde68a 50%, #a5b4fc 60%, #ffffff 80%); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: inShine 2.6s linear infinite }
-            .in-float { animation: inFloat 6s ease-in-out infinite }
-            .in-orbit { animation: inSpin 6s linear infinite }
-            @media (prefers-reduced-motion: reduce) { .in-logo, .in-ring, .in-up, .in-shine, .in-float, .in-orbit { animation: none } .in-ring { display: none } }
+            .lx-ease { animation-timing-function: cubic-bezier(.16,1,.3,1); animation-fill-mode: both; }
+            @keyframes lxLogo { from { opacity: 0; transform: scale(.92) } to { opacity: 1; transform: none } }
+            @keyframes lxRule { from { transform: scaleY(0) } to { transform: scaleY(1) } }
+            @keyframes lxWord { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
+            @media (min-width: 640px) { @keyframes lxWord { from { opacity: 0; transform: translateX(-16px) } to { opacity: 1; transform: none } } }
+            @keyframes lxFade { from { opacity: 0 } to { opacity: 1 } }
+            .lx-logo { animation-name: lxLogo; animation-duration: .7s; }
+            .lx-rule { animation-name: lxRule; animation-duration: .5s; animation-delay: .35s; transform-origin: top; }
+            .lx-word { animation-name: lxWord; animation-duration: .7s; }
+            .lx-foot { animation-name: lxFade; animation-duration: .6s; animation-delay: .9s; }
+            @media (prefers-reduced-motion: reduce) {
+              .lx-logo, .lx-rule, .lx-word, .lx-foot { animation: none; }
+            }
           `}</style>
 
-          {/* Soft floating light blobs + subtle grid */}
-          <div className="in-float absolute -top-24 -left-24 w-80 h-80 rounded-full bg-indigo-500/30 blur-3xl" />
-          <div className="in-float absolute -bottom-24 -right-24 w-96 h-96 rounded-full bg-amber-400/20 blur-3xl" style={{ animationDelay: '-3s' }} />
-          <div className="absolute inset-0 opacity-[0.07]" style={{ backgroundImage: 'linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px)', backgroundSize: '40px 40px' }} />
-
-          <div className="relative flex flex-col items-center px-6 text-center">
-            {/* Logo with pulse rings and orbiting dot */}
-            <div className="relative w-36 h-36 sm:w-40 sm:h-40 mb-8 flex items-center justify-center">
-              <span className="in-ring absolute inset-0 rounded-full border-2 border-white/40" />
-              <span className="in-ring absolute inset-0 rounded-full border-2 border-amber-300/40" style={{ animationDelay: '.7s' }} />
-              <span className="in-ring absolute inset-0 rounded-full border-2 border-indigo-300/40" style={{ animationDelay: '1.4s' }} />
-              <div className="in-orbit absolute -inset-3">
-                <span className="absolute top-0 left-1/2 -ml-1.5 w-3 h-3 rounded-full bg-amber-300 shadow-[0_0_12px_4px_rgba(252,211,77,.6)]" />
-              </div>
-              <div className="in-logo relative w-full h-full rounded-full bg-white p-2 shadow-[0_0_60px_10px_rgba(129,140,248,.45)]">
-                <img src={logo} alt="NEC Logo" className="w-full h-full rounded-full object-contain" />
-              </div>
+          {/* Lockup */}
+          <div className="flex flex-col sm:flex-row items-center gap-5 sm:gap-6 px-6 text-center sm:text-left">
+            <img
+              src={logo}
+              alt=""
+              className="lx-ease lx-logo w-20 h-20 rounded-full object-contain"
+            />
+            <span className="lx-ease lx-rule hidden sm:block w-px h-16 bg-slate-300 dark:bg-slate-700" />
+            <div>
+              <h1
+                className="lx-ease lx-word text-[34px] sm:text-[44px] leading-none font-semibold tracking-[-0.03em] text-slate-900 dark:text-white"
+                style={{ animationDelay: '.5s' }}
+              >
+                Lectra
+              </h1>
+              <p
+                className="lx-ease lx-word mt-2 text-[11px] sm:text-xs font-medium tracking-[0.08em] uppercase text-slate-500 dark:text-slate-400"
+                style={{ animationDelay: '.62s' }}
+              >
+                Narasaraopeta Engineering College
+              </p>
             </div>
+          </div>
 
-            <p className="in-up text-[10px] sm:text-xs font-bold tracking-[0.35em] uppercase text-indigo-200" style={{ animationDelay: '.5s' }}>
-              Narasaraopeta Engineering College
-            </p>
-            <h1 className="in-up in-shine mt-2 text-5xl sm:text-6xl font-black tracking-tight" style={{ animationDelay: '.75s, 1.5s' }}>
-              Lectra
-            </h1>
-            <p className="in-up mt-3 text-xs sm:text-sm text-indigo-100/80 font-medium" style={{ animationDelay: '1s' }}>
-              Campus Gate Permission &amp; Attendance Portal
-            </p>
+          {/* Footer line */}
+          <p className="lx-ease lx-foot absolute left-0 right-0 text-center text-[11px] text-slate-400 dark:text-slate-500" style={{ bottom: 'max(2rem, env(safe-area-inset-bottom))' }}>
+            Gate Permissions · Leaves · Attendance
+          </p>
 
-            <div className="in-up mt-10 w-52 h-1.5 rounded-full bg-white/10 overflow-hidden" style={{ animationDelay: '1.2s' }}>
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-indigo-400 via-sky-300 to-amber-300 transition-all duration-[2450ms] ease-out"
-                style={{ width: progressWidth }}
-              />
-            </div>
+          {/* Progress hairline */}
+          <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-transparent">
+            <div
+              className="h-full bg-[#7A2E8E] transition-[width] duration-[1900ms] ease-[cubic-bezier(.4,0,.2,1)]"
+              style={{ width: progressWidth }}
+            />
           </div>
         </div>
       )}
