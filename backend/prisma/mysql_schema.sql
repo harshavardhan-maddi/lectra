@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS `users` (
   `department` VARCHAR(191) NULL DEFAULT 'Department of CSE(emerging Technologies)',
   `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   `fingerprint_enabled` BOOLEAN NOT NULL DEFAULT FALSE,
+  `staff_type` VARCHAR(30) NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `users_user_id_key` (`user_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

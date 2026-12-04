@@ -30,7 +30,8 @@ import {
   FileText,
   Activity,
   ArrowRightLeft,
-  Archive
+  Archive,
+  UserCog
 } from 'lucide-react';
 
 const Layout = ({ children }) => {
@@ -178,6 +179,7 @@ const Layout = ({ children }) => {
       { name: 'Absentees Tracking', path: '/absentees', icon: AlertCircle },
       { name: 'Outpass Approvals', path: '/outpasses', icon: FileText },
       { name: 'Manage All Users', path: '/users', icon: Users },
+      { name: 'Staff Management', path: '/staff', icon: UserCog },
       { name: 'Classrooms', path: '/classrooms', icon: CalendarDays },
       { name: 'Transfer Sections', path: '/semesters?tab=transfer', icon: ArrowRightLeft },
       { name: 'End Semester', path: '/semesters?tab=semester', icon: GraduationCap },
@@ -244,9 +246,7 @@ const Layout = ({ children }) => {
           (m.empid && String(m.empid).toLowerCase() === String(user?.userId).toLowerCase()) ||
           (m.name && String(m.name).trim().toLowerCase() === String(user?.name).trim().toLowerCase())
         );
-        if (meta && meta.facultyType === 'NON_TEACHING') {
-          isNonTeaching = true;
-        }
+        // Non-teaching is set only by Super Admin (server) - device metadata is ignored for it
         if (meta && meta.facultyType === 'OFFICE') {
           isOfficeStaff = true;
         }
@@ -323,7 +323,7 @@ const Layout = ({ children }) => {
             (m.empid && String(m.empid).toLowerCase() === String(user?.userId).toLowerCase()) ||
             (m.name && String(m.name).trim().toLowerCase() === String(user?.name).trim().toLowerCase())
           );
-          if (meta && meta.facultyType === 'NON_TEACHING') isNonTeaching = true;
+          // Non-teaching is set only by Super Admin (server) - device metadata is ignored for it
           if (meta && meta.facultyType === 'OFFICE') isOfficeStaff = true;
         } catch (e) {}
       }
@@ -976,12 +976,12 @@ const Layout = ({ children }) => {
 
       {/* EDIT PROFILE MODAL */}
       {showProfileModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm" onClick={() => setShowProfileModal(false)} />
-          
-          <form 
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 modal-wrapper-fullscreen">
+          <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm modal-backdrop-responsive" onClick={() => setShowProfileModal(false)} />
+
+          <form
             onSubmit={handleUpdateProfile}
-            className="relative glass-card bg-white dark:bg-slate-900 border border-white/60 w-full max-w-md p-6 shadow-2xl animate-fade-in z-10 space-y-4"
+            className="relative glass-card bg-white dark:bg-slate-900 border border-white/60 w-full max-w-md p-6 shadow-2xl animate-fade-in z-10 space-y-4 modal-card-fullscreen"
           >
             <div className="flex items-center justify-between pb-3 border-b">
               <h3 className="font-extrabold text-base text-customText dark:text-customText-dark">

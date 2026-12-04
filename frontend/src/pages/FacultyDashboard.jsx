@@ -71,19 +71,8 @@ const FacultyDashboard = () => {
   const [selectedSection, setSelectedSection] = useState('');
 
   // Non-teaching faculty detection: Unable to take attendance to students, just apply permissions
-  const isNonTeaching = React.useMemo(() => {
-    if (user?.facultyType === 'NON_TEACHING') return true;
-    try {
-      const metaList = JSON.parse(localStorage.getItem('lectra_faculty_metadata') || '[]');
-      const meta = metaList.find(m => 
-        (m.empid && String(m.empid).toLowerCase() === String(user?.userId).toLowerCase()) ||
-        (m.name && String(m.name).trim().toLowerCase() === String(user?.name).trim().toLowerCase())
-      );
-      return meta?.facultyType === 'NON_TEACHING';
-    } catch (e) {
-      return false;
-    }
-  }, [user]);
+  // Set only by Super Admin in Staff Management (stored on the server)
+  const isNonTeaching = React.useMemo(() => user?.facultyType === 'NON_TEACHING', [user]);
 
   // Office staff detection: As like non teaching (unable to take attendance, leaves route directly to AO)
   const isOfficeStaff = React.useMemo(() => {

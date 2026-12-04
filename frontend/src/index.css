@@ -79,54 +79,94 @@
   }
 }
 
-/* Full Screen Modal & Dialog on Mobile & Tablet screens (< 1024px) */
-@media (max-width: 1023px) {
+/* ------------------------------------------------------------------
+   Dialogs: centered window on desktop, bottom sheet on mobile.
+   Applies to every modal using the shared classes:
+   .modal-wrapper-fullscreen  (overlay)
+   .modal-card-fullscreen / .modal-window-fullscreen  (dialog box)
+   ------------------------------------------------------------------ */
+@layer components {
+  /* Desktop / tablet: centered dialog (Tailwind max-w-* utilities still set the width) */
   .modal-wrapper-fullscreen {
-    padding: 0 !important;
-    align-items: stretch !important;
-    justify-content: stretch !important;
-    overflow-y: auto !important;
+    padding: 1.5rem;
+    overflow-y: auto;
   }
 
   .modal-card-fullscreen {
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+
+  .modal-window-fullscreen {
+    position: relative;
+    z-index: 10;
+    width: 100%;
+    max-width: 42rem;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 1.5rem;
+    border: 1px solid rgba(226, 232, 240, 0.8);
+    background-color: #ffffff;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+  }
+
+  .dark .modal-window-fullscreen {
+    background-color: #0f172a;
+    border-color: rgba(30, 41, 59, 0.8);
+  }
+}
+
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+/* Mobile: bottom sheet sliding up from the bottom edge */
+@media screen and (max-width: 767px) {
+  .modal-wrapper-fullscreen {
+    padding: 0 !important;
+    align-items: flex-end !important;
+    justify-content: center !important;
+    overflow: hidden !important;
+  }
+
+  .modal-card-fullscreen,
+  .modal-window-fullscreen {
+    position: relative !important;
     width: 100% !important;
     max-width: 100% !important;
-    min-height: 100vh !important;
-    max-height: 100vh !important;
-    height: 100% !important;
-    border-radius: 0 !important;
-    border: none !important;
+    min-height: 0 !important;
+    height: auto !important;
+    max-height: 92vh !important;
     margin: 0 !important;
-    box-shadow: none !important;
+    border-radius: 1.25rem 1.25rem 0 0 !important;
+    border-bottom: none !important;
+    animation: sheet-up 0.28s cubic-bezier(0.32, 0.72, 0, 1) !important;
+  }
+
+  .modal-card-fullscreen {
     overflow-y: auto !important;
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), 1.5rem) !important;
   }
 
-  .modal-backdrop-responsive {
-    display: none !important;
+  /* Drag handle */
+  .modal-card-fullscreen::before,
+  .modal-window-fullscreen::before {
+    content: '';
+    display: block;
+    flex-shrink: 0;
+    width: 2.5rem;
+    height: 0.3rem;
+    margin: 0.5rem auto 0.5rem;
+    border-radius: 9999px;
+    background-color: rgba(148, 163, 184, 0.7);
   }
-}
 
-/* Full Screen Window on Desktop and Mobile (for fast accessible student, faculty, classroom, mentor management) */
-.modal-window-fullscreen {
-  position: fixed !important;
-  inset: 0 !important;
-  width: 100vw !important;
-  height: 100vh !important;
-  max-width: 100vw !important;
-  max-height: 100vh !important;
-  border-radius: 0 !important;
-  border: none !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  z-index: 50 !important;
-  display: flex !important;
-  flex-direction: column !important;
-  overflow: hidden !important;
-  background-color: #ffffff;
-}
-
-.dark .modal-window-fullscreen {
-  background-color: #0f172a;
+  .modal-window-footer {
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), 0.875rem) !important;
+  }
 }
 
 .modal-window-body {

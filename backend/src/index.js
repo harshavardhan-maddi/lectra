@@ -20,6 +20,7 @@ const facultyRoutes = require('./routes/faculty.routes');
 const studentAttendanceRoutes = require('./routes/studentAttendance.routes');
 const backupRoutes = require('./routes/backup.routes');
 const semesterRoutes = require('./routes/semester.routes');
+const staffRoutes = require('./routes/staff.routes');
 
 const app = express();
 const server = http.createServer(app);
@@ -43,6 +44,7 @@ app.use('/api/faculty', facultyRoutes);
 app.use('/api/student-attendance', studentAttendanceRoutes);
 app.use('/api/backup', backupRoutes);
 app.use('/api/semesters', semesterRoutes);
+app.use('/api/staff', staffRoutes);
 
 const { initDatabaseSchema } = require('./services/dbInit.service');
 

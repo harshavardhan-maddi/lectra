@@ -27,6 +27,7 @@ model User {
   department         String?   @map("department") @default("Department of CSE(emerging Technologies)")
   createdAt          DateTime  @default(now()) @map("created_at")
   fingerprintEnabled Boolean   @default(false) @map("fingerprint_enabled")
+  staffType          String?   @map("staff_type") // TEACHING | NON_TEACHING (set by Super Admin)
 
   @@map("users")
 }

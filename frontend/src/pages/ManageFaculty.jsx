@@ -220,13 +220,13 @@ const ManageFaculty = () => {
     const rows = isHOD
       ? [
           "EMP1001,Dr. K. Srinivas,9876543210,Professor,TEACHING",
-          "EMP1002,Mrs. M. Lakshmi,9848022334,Assistant Professor,NON_TEACHING",
+          "EMP1002,Mrs. M. Lakshmi,9848022334,Assistant Professor,TEACHING",
           "EMP1003,Mr. P. Rajesh,9988776655,Associate Professor,TEACHING",
           "OFF2001,Mr. V. Suresh,9812345678,Senior Assistant,OFFICE"
         ]
       : [
           "EMP1001,Dr. K. Srinivas,9876543210,Professor,Department of CSE(emerging Technologies),TEACHING",
-          "EMP1002,Mrs. M. Lakshmi,9848022334,Assistant Professor,Department of Information Technology,NON_TEACHING",
+          "EMP1002,Mrs. M. Lakshmi,9848022334,Assistant Professor,Department of Information Technology,TEACHING",
           "EMP1003,Mr. P. Rajesh,9988776655,Associate Professor,Department of Computer Science and Engineering,TEACHING",
           "OFF2001,Mr. V. Suresh,9812345678,Senior Assistant,Administrative Office,OFFICE"
         ];
@@ -306,7 +306,7 @@ const ManageFaculty = () => {
         if (headerMap.department !== undefined && parts[headerMap.department] && !isHOD) department = parts[headerMap.department];
         if (headerMap.facultyType !== undefined && parts[headerMap.facultyType]) {
           const t = parts[headerMap.facultyType].toUpperCase();
-          facultyType = t.includes('OFFICE') ? 'OFFICE' : t.includes('NON') ? 'NON_TEACHING' : 'TEACHING';
+          facultyType = t.includes('OFFICE') ? 'OFFICE' : 'TEACHING'; // Non-Teaching is set only by Super Admin
         }
       } else {
         // Positional parsing fallback
@@ -318,7 +318,7 @@ const ManageFaculty = () => {
           if (parts[4] && !isHOD) department = parts[4];
           if (parts[5]) {
             const t = parts[5].toUpperCase();
-            facultyType = t.includes('OFFICE') ? 'OFFICE' : t.includes('NON') ? 'NON_TEACHING' : 'TEACHING';
+            facultyType = t.includes('OFFICE') ? 'OFFICE' : 'TEACHING'; // Non-Teaching is set only by Super Admin
           }
         } else if (parts.length === 3) {
           const isThirdColPhone = /^[+\d\s-]{7,15}$/.test(parts[2]);
@@ -588,9 +588,6 @@ const ManageFaculty = () => {
     if (activeTab === 'teaching' && meta?.facultyType && meta.facultyType !== 'TEACHING') {
       return false;
     }
-    if (activeTab === 'non_teaching' && meta?.facultyType !== 'NON_TEACHING') {
-      return false;
-    }
     if (activeTab === 'office' && meta?.facultyType !== 'OFFICE') {
       return false;
     }
@@ -608,14 +605,6 @@ const ManageFaculty = () => {
     );
     return meta?.facultyType === 'OFFICE';
   }).length;
-  const nonTeachingCount = faculty.filter(f => {
-    const meta = facultyMetadata.find(m => 
-      (m.name && m.name.toLowerCase() === f.facultyName.toLowerCase()) ||
-      (m.mobileNumber && f.phoneNumber && m.mobileNumber === f.phoneNumber)
-    );
-    return meta?.facultyType === 'NON_TEACHING';
-  }).length;
-
   return (
     <div className="space-y-6">
       {/* Header section */}
@@ -693,17 +682,6 @@ const ManageFaculty = () => {
           Teaching
         </button>
         <button
-          onClick={() => setActiveTab('non_teaching')}
-          className={`px-3 py-2 text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 ${
-            activeTab === 'non_teaching'
-              ? 'bg-amber-600 text-white shadow-md shadow-amber-600/20'
-              : 'bg-white/40 dark:bg-slate-900/40 text-customText-muted hover:text-customText hover:bg-white/80 dark:hover:bg-slate-900/80 border border-slate-200/40 dark:border-slate-800/40'
-          }`}
-        >
-          <span>Non-Teaching</span>
-          {nonTeachingCount > 0 && <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-white/20">{nonTeachingCount}</span>}
-        </button>
-        <button
           onClick={() => setActiveTab('office')}
           className={`px-3 py-2 text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 ${
             activeTab === 'office'
@@ -741,7 +719,7 @@ const ManageFaculty = () => {
               (m.name && m.name.toLowerCase() === f.facultyName.toLowerCase()) ||
               (m.mobileNumber && f.phoneNumber && m.mobileNumber === f.phoneNumber)
             );
-            const isNonTeaching = meta?.facultyType === 'NON_TEACHING';
+            const isNonTeaching = false; // set only by Super Admin in Staff Management
             const isOffice = meta?.facultyType === 'OFFICE';
 
             return (
@@ -944,12 +922,12 @@ const ManageFaculty = () => {
                     </div>
                   </div>
 
-                  {/* Teaching or Non-Teaching selector */}
+                  {/* Teaching or Office selector (Non-Teaching is set only by Super Admin in Staff Management) */}
                   <div>
                     <label className="block text-xs font-bold text-customText-muted uppercase mb-2">
                       Faculty Category *
                     </label>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                       <label className={`p-3.5 rounded-2xl border cursor-pointer transition-all flex items-start gap-3 ${
                         newFacultyType === 'TEACHING'
                           ? 'border-emerald-500 bg-emerald-500/10 text-emerald-900 dark:text-emerald-200'
@@ -967,27 +945,6 @@ const ManageFaculty = () => {
                           <span className="font-bold text-xs block">Teaching Faculty</span>
                           <span className="text-[10px] text-customText-muted block mt-0.5">
                             Can take student attendance, parent calls, and apply permissions
-                          </span>
-                        </div>
-                      </label>
-
-                      <label className={`p-3.5 rounded-2xl border cursor-pointer transition-all flex items-start gap-3 ${
-                        newFacultyType === 'NON_TEACHING'
-                          ? 'border-amber-500 bg-amber-500/10 text-amber-900 dark:text-amber-200'
-                          : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/40 text-customText'
-                      }`}>
-                        <input
-                          type="radio"
-                          name="facultyType"
-                          value="NON_TEACHING"
-                          checked={newFacultyType === 'NON_TEACHING'}
-                          onChange={() => setNewFacultyType('NON_TEACHING')}
-                          className="mt-1 text-amber-600 focus:ring-amber-500"
-                        />
-                        <div>
-                          <span className="font-bold text-xs block">Non-Teaching Staff</span>
-                          <span className="text-[10px] text-customText-muted block mt-0.5">
-                            Unable to take student attendance, just apply permissions
                           </span>
                         </div>
                       </label>
@@ -1207,7 +1164,7 @@ const ManageFaculty = () => {
                         setBulkData(e.target.value);
                         parseFacultyCsv(e.target.value);
                       }}
-                      placeholder={isHOD ? "EMP1001, Dr. John Smith, 9876543210, Professor, TEACHING\nEMP1002, Mrs. Jane Doe, 9848022334, Assistant Professor, NON_TEACHING" : "EMP1001, Dr. John Smith, 9876543210, Professor, Department of CSE(emerging Technologies), TEACHING"}
+                      placeholder={isHOD ? "EMP1001, Dr. John Smith, 9876543210, Professor, TEACHING\nEMP1002, Mrs. Jane Doe, 9848022334, Assistant Professor, TEACHING" : "EMP1001, Dr. John Smith, 9876543210, Professor, Department of CSE(emerging Technologies), TEACHING"}
                       rows={4}
                       className="glass-input w-full font-mono text-xs resize-none"
                       disabled={isBulkSaving}

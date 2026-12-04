@@ -244,7 +244,9 @@ export const AuthProvider = ({ children }) => {
 
           const finalUser = {
             ...data.user,
-            facultyType: meta?.facultyType || data.user.facultyType || 'TEACHING',
+            // Staff type set by Super Admin on the server takes priority over device-local metadata
+            // (non-teaching is only ever set by Super Admin, so device-local NON_TEACHING is ignored)
+            facultyType: data.user.facultyType || (meta?.facultyType !== 'NON_TEACHING' && meta?.facultyType) || 'TEACHING',
             designation: meta?.designation || data.user.designation || 'Assistant Professor',
             mobileNumber: meta?.mobileNumber || data.user.mobileNumber || ''
           };
@@ -279,7 +281,7 @@ export const AuthProvider = ({ children }) => {
           name: matchedFaculty.name,
           userId: matchedFaculty.empid || matchedFaculty.loginId,
           role: 'FACULTY',
-          facultyType: matchedFaculty.facultyType || 'TEACHING',
+          facultyType: (matchedFaculty.facultyType !== 'NON_TEACHING' && matchedFaculty.facultyType) || 'TEACHING',
           department: matchedFaculty.department || 'Department of CSE(emerging Technologies)',
           designation: matchedFaculty.designation || 'Assistant Professor',
           mobileNumber: matchedFaculty.mobileNumber || ''

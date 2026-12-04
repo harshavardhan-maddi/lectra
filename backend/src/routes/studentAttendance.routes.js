@@ -6,6 +6,15 @@ const authMiddleware = require('../middleware/auth.middleware');
 const roleMiddleware = require('../middleware/role.middleware');
 const { getTodayDay } = require('../utils/date');
 const { getCurrentSemesterForSection } = require('../utils/semester');
+const { isNonTeachingFaculty } = require('../utils/staffType');
+
+// Non-teaching faculty may only apply faculty permissions
+const blockNonTeaching = async (req, res, next) => {
+  if (await isNonTeachingFaculty(req.user)) {
+    return res.status(403).json({ message: 'Non-teaching staff can only apply faculty permissions.' });
+  }
+  next();
+};
 
 const getTimingSettings = async () => {
   const defaults = {
@@ -603,7 +612,7 @@ router.get('/students', authMiddleware, async (req, res) => {
 });
 
 // 3. POST /bulk - Bulk hit student attendance
-router.post('/bulk', authMiddleware, roleMiddleware(['CR', 'HOD', 'SUB_ADMIN', 'FACULTY']), async (req, res) => {
+router.post('/bulk', authMiddleware, roleMiddleware(['CR', 'HOD', 'SUB_ADMIN', 'FACULTY']), blockNonTeaching, async (req, res) => {
   const { section, date, session, attendanceData } = req.body;
   if (!section || !date || !Array.isArray(attendanceData)) {
     return res.status(400).json({ message: 'Missing required fields' });
@@ -853,7 +862,7 @@ router.get('/absentees', authMiddleware, async (req, res) => {
 });
 
 // 6. POST /call-log - Absent Controller records call stats
-router.post('/call-log', authMiddleware, roleMiddleware(['ABSENT_CONTROLLER', 'HOD', 'SUB_ADMIN', 'FACULTY']), async (req, res) => {
+router.post('/call-log', authMiddleware, roleMiddleware(['ABSENT_CONTROLLER', 'HOD', 'SUB_ADMIN', 'FACULTY']), blockNonTeaching, async (req, res) => {
   const { studentId, date, answered, reason, callType, recipient, preExcusedStart, preExcusedEnd, preExcusedReason } = req.body;
   if (!studentId || !date || answered === undefined) {
     return res.status(400).json({ message: 'Missing studentId, date, or answered status' });

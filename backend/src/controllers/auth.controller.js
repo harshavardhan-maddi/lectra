@@ -1,6 +1,7 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const prisma = require('../db');
+const { getStaffType } = require('../utils/staffType');
 
 const WATCHMAN_SETTINGS_KEY = 'custom_watchman_accounts';
 
@@ -141,6 +142,8 @@ const login = async (req, res) => {
       { expiresIn: '24h' }
     );
 
+    const staffType = await getStaffType({ id: user.id });
+
     res.json({
       token,
       user: {
@@ -150,6 +153,7 @@ const login = async (req, res) => {
         role: user.role,
         className: user.className,
         department: user.department || (user.role === 'SUPER_ADMIN' || user.role === 'WATCHMAN' ? null : 'Department of CSE(emerging Technologies)'),
+        ...(staffType ? { facultyType: staffType } : {}),
       },
     });
   } catch (error) {
@@ -556,7 +560,8 @@ const me = async (req, res) => {
       return res.status(404).json({ message: 'User not found' });
     }
 
-    res.json(user);
+    const staffType = await getStaffType({ id: user.id });
+    res.json(staffType ? { ...user, facultyType: staffType } : user);
   } catch (error) {
     console.error('Get profile error:', error);
     res.status(500).json({ message: 'Internal Server Error' });

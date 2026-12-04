@@ -477,9 +477,9 @@ const SemesterManagement = () => {
 
       {/* ARCHIVE DETAIL MODAL */}
       {detail && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={() => setDetail(null)}>
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 modal-wrapper-fullscreen" onClick={() => setDetail(null)}>
           <div
-            className="bg-white dark:bg-slate-900 rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl"
+            className="bg-white dark:bg-slate-900 rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl modal-card-fullscreen"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="p-5 border-b border-slate-200 dark:border-slate-800 flex justify-between items-start gap-3">

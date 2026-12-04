@@ -20,6 +20,7 @@ import AODashboard from './pages/AODashboard';
 import OfficeDashboard from './pages/OfficeDashboard';
 import ExamCellDashboard from './pages/ExamCellDashboard';
 import SemesterManagement from './pages/SemesterManagement';
+import StaffManagement from './pages/StaffManagement';
 import PWAUpdateNotification from './components/PWAUpdateNotification';
 import { ToastProvider } from './context/ToastContext';
 import CookieConsentBanner from './components/CookieConsentBanner';
@@ -264,6 +265,18 @@ const AppRoutes = () => {
           <PrivateRoute allowedRoles={['HOD', 'SUPER_ADMIN']}>
             <Layout>
               <SemesterManagement />
+            </Layout>
+          </PrivateRoute>
+        }
+      />
+
+      {/* Staff Management: staff login PDF & teaching / non-teaching (Super Admin only) */}
+      <Route
+        path="/staff"
+        element={
+          <PrivateRoute allowedRoles={['SUPER_ADMIN']}>
+            <Layout>
+              <StaffManagement />
             </Layout>
           </PrivateRoute>
         }

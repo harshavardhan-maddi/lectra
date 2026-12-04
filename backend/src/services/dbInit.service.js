@@ -238,6 +238,13 @@ async function initDatabaseSchema() {
     );
   } catch (e) {} // column already exists
 
+  // Staff type set by Super Admin (TEACHING / NON_TEACHING)
+  try {
+    await prisma.$executeRawUnsafe(
+      "ALTER TABLE `users` ADD COLUMN `staff_type` VARCHAR(30) NULL"
+    );
+  } catch (e) {} // column already exists
+
   // Always ensure SUPER_ADMIN and TE_HOD credentials are active
   await ensureSuperAdminAccount();
   await ensureHODAccount();
