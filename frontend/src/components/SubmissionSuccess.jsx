@@ -31,7 +31,12 @@ const SubmissionSuccess = ({
     try { navigator.vibrate?.([40, 60, 80]); } catch { /* ignore */ }
     const onKey = (e) => { if (e.key === 'Escape') onClose?.(); };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prevOverflow;
+    };
   }, [open, onClose]);
 
   const confetti = useMemo(
@@ -55,12 +60,10 @@ const SubmissionSuccess = ({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md ss-fade print:hidden" role="dialog" aria-modal="true" aria-label={title}>
+    <div className="fixed inset-0 z-[60] flex flex-col bg-gradient-to-b from-emerald-50 via-white to-white dark:from-emerald-950/60 dark:via-slate-950 dark:to-slate-950 ss-fade print:hidden" role="dialog" aria-modal="true" aria-label={title} style={{ height: '100dvh' }}>
       <style>{`
         .ss-fade { animation: ssFade .25s ease-out both; }
         @keyframes ssFade { from { opacity: 0 } to { opacity: 1 } }
-        .ss-card { animation: ssPop .45s cubic-bezier(.2,1.4,.4,1) both; }
-        @keyframes ssPop { from { opacity: 0; transform: scale(.85) translateY(20px) } to { opacity: 1; transform: none } }
         .ss-circle-bg { animation: ssScale .45s cubic-bezier(.2,1.5,.4,1) .05s both; transform-origin: center; }
         @keyframes ssScale { from { transform: scale(0) } to { transform: scale(1) } }
         .ss-circle { stroke-dasharray: 302; stroke-dashoffset: 302; animation: ssDraw .55s ease-out .15s forwards; }
@@ -78,24 +81,28 @@ const SubmissionSuccess = ({
         .ss-up { animation: ssUp .45s ease-out both; }
         @keyframes ssUp { from { opacity: 0; transform: translateY(12px) } to { opacity: 1; transform: none } }
         @media (prefers-reduced-motion: reduce) {
-          .ss-card, .ss-circle-bg, .ss-up, .ss-fade { animation: none }
+          .ss-circle-bg, .ss-up, .ss-fade { animation: none }
           .ss-circle, .ss-check { animation: none; stroke-dashoffset: 0 }
           .ss-ripple, .ss-confetti { display: none }
         }
       `}</style>
 
-      <div className="ss-card relative w-full max-w-sm bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 px-6 pt-10 pb-6 text-center overflow-hidden">
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close"
-          className="absolute top-3 right-3 p-1.5 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-        >
-          <X size={18} />
-        </button>
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label="Close"
+        className="absolute top-4 right-4 z-10 p-2 rounded-full text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-slate-900/5 dark:hover:bg-white/10 cursor-pointer"
+        style={{ top: 'max(1rem, env(safe-area-inset-top))' }}
+      >
+        <X size={22} />
+      </button>
+
+      {/* Main content — centred in the remaining space, scrolls if the screen is short */}
+      <div className="flex-1 overflow-y-auto overflow-x-hidden flex flex-col items-center justify-center px-6 pt-16 pb-6 text-center">
+        <div className="w-full max-w-md">
 
         {/* Animated tick */}
-        <div className="relative mx-auto w-28 h-28 mb-6">
+        <div className="relative mx-auto w-32 h-32 sm:w-36 sm:h-36 mb-8">
           <span className="ss-ripple absolute inset-0 rounded-full bg-emerald-500/30" />
           <span className="ss-ripple r2 absolute inset-0 rounded-full bg-emerald-500/20" />
           {confetti.map((c, i) => (
@@ -114,31 +121,31 @@ const SubmissionSuccess = ({
               }}
             />
           ))}
-          <svg viewBox="0 0 112 112" className="relative w-28 h-28">
+          <svg viewBox="0 0 112 112" className="relative w-full h-full">
             <circle className="ss-circle-bg" cx="56" cy="56" r="48" fill="#10b981" />
             <circle className="ss-circle" cx="56" cy="56" r="48" fill="none" stroke="#059669" strokeWidth="6" strokeLinecap="round" transform="rotate(-90 56 56)" />
             <path className="ss-check" d="M34 58 L50 73 L79 42" fill="none" stroke="#fff" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </div>
 
-        <h2 className="ss-up text-2xl font-black text-slate-900 dark:text-white" style={{ animationDelay: '.75s' }}>
+        <h2 className="ss-up text-3xl sm:text-4xl font-black text-slate-900 dark:text-white" style={{ animationDelay: '.75s' }}>
           {title}
         </h2>
         {subtitle && (
-          <p className="ss-up mt-1.5 text-sm text-slate-500 dark:text-slate-400" style={{ animationDelay: '.85s' }}>
+          <p className="ss-up mt-2 text-sm sm:text-base text-slate-500 dark:text-slate-400" style={{ animationDelay: '.85s' }}>
             {subtitle}
           </p>
         )}
 
         {refId && (
-          <div className="ss-up mt-4 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-xs" style={{ animationDelay: '.95s' }}>
+          <div className="ss-up mt-5 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-xs" style={{ animationDelay: '.95s' }}>
             <span className="text-slate-500 dark:text-slate-400 font-bold">Ref ID</span>
             <span className="font-mono font-black text-emerald-700 dark:text-emerald-400">{refId}</span>
           </div>
         )}
 
         {details.length > 0 && (
-          <div className="ss-up mt-4 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800 text-left text-xs space-y-1.5" style={{ animationDelay: '1.05s' }}>
+          <div className="ss-up mt-6 p-4 rounded-2xl bg-white/80 dark:bg-slate-900/70 shadow-sm border border-slate-200 dark:border-slate-800 text-left text-sm space-y-2" style={{ animationDelay: '1.05s' }}>
             {details.filter(d => d && d.value).map((d) => (
               <div key={d.label} className="flex justify-between gap-3">
                 <span className="text-slate-500 dark:text-slate-400 font-bold shrink-0">{d.label}</span>
@@ -148,12 +155,17 @@ const SubmissionSuccess = ({
           </div>
         )}
 
-        <div className="ss-up mt-6 flex flex-col gap-2.5" style={{ animationDelay: '1.15s' }}>
+        </div>
+      </div>
+
+      {/* Bottom action bar */}
+      <div className="shrink-0 px-6 pt-3 border-t border-slate-200/70 dark:border-slate-800/70 bg-white/90 dark:bg-slate-950/90 backdrop-blur" style={{ paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}>
+        <div className="ss-up w-full max-w-md mx-auto flex flex-col gap-2.5" style={{ animationDelay: '1.15s' }}>
           {onViewSlip && (
             <button
               type="button"
               onClick={onViewSlip}
-              className="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[.98] text-white text-sm font-black flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/25 transition-all cursor-pointer"
+              className="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[.98] text-white text-sm font-black flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/25 transition-all cursor-pointer"
             >
               <FileText size={16} />
               View Slip
@@ -162,7 +174,7 @@ const SubmissionSuccess = ({
           <button
             type="button"
             onClick={onClose}
-            className={`w-full py-3 rounded-2xl text-sm font-bold transition-all cursor-pointer active:scale-[.98] ${
+            className={`w-full py-3.5 rounded-2xl text-sm font-bold transition-all cursor-pointer active:scale-[.98] ${
               onViewSlip
                 ? 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200'
                 : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg shadow-emerald-600/25'
