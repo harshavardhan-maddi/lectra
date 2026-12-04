@@ -2,16 +2,24 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { useAuth } from '../context/AuthContext';
-import { Download, Search, UserCog, UserCheck, UserMinus, RefreshCw, CheckCircle } from 'lucide-react';
+import { Download, Search, UserCog, UserCheck, UserMinus, RefreshCw, CheckCircle, ArrowRightLeft, Plus, X } from 'lucide-react';
 
 const ROLE_LABELS = {
   HOD: 'HOD',
   SUB_ADMIN: 'Sub Admin',
   ABSENT_CONTROLLER: 'Absent Controller',
   FACULTY: 'Faculty',
+  EXAM_CELL_HEAD: 'Exam Cell Head',
+  EXAM_CELL_STAFF: 'Exam Cell Staff',
 };
+const EXAM_CELL_DEPT = 'Examination Cell';
+// Faculty logins and Exam Cell staff can be selected / transferred
+const isSelectable = (s) => s.role === 'FACULTY' || s.source === 'EXAM_CELL';
 const shortDept = (d) => (d || 'No Department').replace(/^Department of\s+/i, '');
-const typeLabel = (u) => (u.role !== 'FACULTY' ? '—' : u.staffType === 'NON_TEACHING' ? 'Non-Teaching' : 'Teaching');
+const typeLabel = (u) =>
+  u.department === 'Examination Cell' ? 'Exam Cell'
+    : u.role !== 'FACULTY' ? '—'
+    : u.staffType === 'NON_TEACHING' ? 'Non-Teaching' : 'Teaching';
 
 const StaffManagement = () => {
   const { token } = useAuth();
@@ -24,6 +32,18 @@ const StaffManagement = () => {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [allDepartments, setAllDepartments] = useState([]);
+  const [transferTarget, setTransferTarget] = useState('');
+  const [showNewDept, setShowNewDept] = useState(false);
+  const [newDeptName, setNewDeptName] = useState('');
+
+  const loadDepartments = async () => {
+    try {
+      const res = await fetch('/api/staff/departments', { headers: { Authorization: `Bearer ${token}` } });
+      const data = await res.json();
+      if (res.ok && Array.isArray(data)) setAllDepartments(data);
+    } catch (e) {}
+  };
 
   const loadStaff = async () => {
     setLoading(true);
@@ -41,11 +61,12 @@ const StaffManagement = () => {
 
   useEffect(() => {
     loadStaff();
+    loadDepartments();
   }, [token]);
 
   const departments = useMemo(
-    () => [...new Set(staff.map((s) => s.department || 'No Department'))].sort(),
-    [staff]
+    () => [...new Set([...allDepartments, ...staff.map((s) => s.department || 'No Department')])].sort(),
+    [staff, allDepartments]
   );
 
   const visible = useMemo(
@@ -62,43 +83,87 @@ const StaffManagement = () => {
     [staff, deptFilter, roleFilter, search]
   );
 
-  // Only faculty can be switched between teaching / non-teaching
-  const selectableVisible = visible.filter((s) => s.role === 'FACULTY');
-  const allVisibleSelected = selectableVisible.length > 0 && selectableVisible.every((s) => selected.includes(s.id));
-  const toggle = (id) => setSelected((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
+  // Selection is by row key ("u:<id>" for login accounts, "x:<empid>" for Exam Cell registry staff)
+  const selectableVisible = visible.filter(isSelectable);
+  const allVisibleSelected = selectableVisible.length > 0 && selectableVisible.every((s) => selected.includes(s.key));
+  const toggle = (key) => setSelected((cur) => (cur.includes(key) ? cur.filter((x) => x !== key) : [...cur, key]));
   const toggleAllVisible = () =>
     setSelected((cur) =>
       allVisibleSelected
-        ? cur.filter((id) => !selectableVisible.some((s) => s.id === id))
-        : [...new Set([...cur, ...selectableVisible.map((s) => s.id)])]
+        ? cur.filter((k) => !selectableVisible.some((s) => s.key === k))
+        : [...new Set([...cur, ...selectableVisible.map((s) => s.key)])]
     );
+  const selectedRows = staff.filter((s) => selected.includes(s.key));
+  const selectedFaculty = selectedRows.filter((s) => s.role === 'FACULTY');
 
-  const setStaffType = async (staffType) => {
-    if (selected.length === 0) return;
-    const label = staffType === 'NON_TEACHING' ? 'Non-Teaching' : 'Teaching';
-    const note = staffType === 'NON_TEACHING'
-      ? '\n\nThey will only be able to apply faculty permissions (no attendance, parent calls or mentorship).'
-      : '';
-    if (!window.confirm(`Mark ${selected.length} faculty member(s) as ${label}?${note}`)) return;
-
+  const apiPost = async (url, body) => {
     setBusy(true);
     setMessage('');
     setError('');
     try {
-      const res = await fetch('/api/staff/staff-type', {
+      const res = await fetch(url, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userIds: selected, staffType }),
+        body: JSON.stringify(body),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message || 'Update failed');
+      if (!res.ok) throw new Error(data.message || 'Request failed');
+      return data;
+    } catch (e) {
+      setError(e.message);
+      return null;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleTransfer = async () => {
+    if (selectedRows.length === 0 || !transferTarget) return;
+    const toExam = transferTarget === EXAM_CELL_DEPT;
+    const note = toExam
+      ? '\n\nThey will become Exam Cell staff (their permissions go to the Exam Cell Head).'
+      : selectedRows.some((s) => s.source === 'EXAM_CELL')
+        ? '\n\nExam Cell staff moved out get a faculty login in the new department with the same login ID and password.'
+        : '';
+    if (!window.confirm(`Transfer ${selectedRows.length} staff member(s) to\n${transferTarget}?${note}`)) return;
+    const data = await apiPost('/api/staff/transfer', {
+      userIds: selectedRows.filter((s) => s.source === 'USER').map((s) => s.id),
+      examCellIds: selectedRows.filter((s) => s.source === 'EXAM_CELL').map((s) => s.userId),
+      targetDepartment: transferTarget,
+    });
+    if (data) {
+      setMessage(`${data.message}. Changes apply at their next login or page refresh.`);
+      setSelected([]);
+      setTransferTarget('');
+      loadStaff();
+      loadDepartments();
+    }
+  };
+
+  const handleCreateDepartment = async (e) => {
+    e.preventDefault();
+    const data = await apiPost('/api/staff/departments', { name: newDeptName });
+    if (data) {
+      setMessage(data.message);
+      setNewDeptName('');
+      setShowNewDept(false);
+      await loadDepartments();
+      setDeptFilter(data.department);
+    }
+  };
+
+  const setStaffType = async (staffType) => {
+    if (selectedFaculty.length === 0) return;
+    const label = staffType === 'NON_TEACHING' ? 'Non-Teaching' : 'Teaching';
+    const note = staffType === 'NON_TEACHING'
+      ? '\n\nThey will only be able to apply faculty permissions (no attendance, parent calls or mentorship).'
+      : '';
+    if (!window.confirm(`Mark ${selectedFaculty.length} faculty member(s) as ${label}?${note}`)) return;
+    const data = await apiPost('/api/staff/staff-type', { userIds: selectedFaculty.map((s) => s.id), staffType });
+    if (data) {
       setMessage(`${data.message}. Changes apply at their next login or page refresh.`);
       setSelected([]);
       loadStaff();
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setBusy(false);
     }
   };
 
@@ -173,17 +238,26 @@ const StaffManagement = () => {
             <UserCog className="text-primary" /> Staff Management
           </h2>
           <p className="text-sm text-customText-muted dark:text-customText-mutedDark">
-            Download staff login details and mark faculty as teaching / non-teaching
+            All staff by department — download login details, transfer departments, mark teaching / non-teaching
           </p>
         </div>
-        <button
-          type="button"
-          onClick={downloadPdf}
-          disabled={staff.length === 0}
-          className="btn-primary flex items-center gap-2 py-2 px-4 text-sm disabled:opacity-50"
-        >
-          <Download size={16} /> Download Staff Details (PDF)
-        </button>
+        <div className="flex gap-2 flex-wrap">
+          <button
+            type="button"
+            onClick={() => { setNewDeptName(''); setShowNewDept(true); }}
+            className="btn-secondary flex items-center gap-2 py-2 px-4 text-sm"
+          >
+            <Plus size={16} /> New Department
+          </button>
+          <button
+            type="button"
+            onClick={downloadPdf}
+            disabled={staff.length === 0}
+            className="btn-primary flex items-center gap-2 py-2 px-4 text-sm disabled:opacity-50"
+          >
+            <Download size={16} /> Download Staff Details (PDF)
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -251,20 +325,22 @@ const StaffManagement = () => {
               <option value="HOD">HOD</option>
               <option value="SUB_ADMIN">Sub Admin</option>
               <option value="ABSENT_CONTROLLER">Absent Controller</option>
+              <option value="EXAM_CELL_HEAD">Exam Cell Head</option>
+              <option value="EXAM_CELL_STAFF">Exam Cell Staff</option>
             </select>
           </div>
           <div className="flex gap-2 flex-wrap">
             <button
               type="button"
-              disabled={busy || selected.length === 0}
+              disabled={busy || selectedFaculty.length === 0}
               onClick={() => setStaffType('NON_TEACHING')}
               className="flex items-center gap-1.5 py-2 px-3 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white disabled:opacity-50"
             >
-              <UserMinus size={14} /> Mark Non-Teaching ({selected.length})
+              <UserMinus size={14} /> Mark Non-Teaching ({selectedFaculty.length})
             </button>
             <button
               type="button"
-              disabled={busy || selected.length === 0}
+              disabled={busy || selectedFaculty.length === 0}
               onClick={() => setStaffType('TEACHING')}
               className="flex items-center gap-1.5 py-2 px-3 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white disabled:opacity-50"
             >
@@ -276,9 +352,35 @@ const StaffManagement = () => {
           </div>
         </div>
 
+        {/* Transfer selected staff to another department */}
+        <div className="flex flex-col sm:flex-row gap-2 sm:items-center p-3 rounded-xl bg-slate-50/70 dark:bg-slate-800/30 border border-slate-200/60 dark:border-slate-800/60">
+          <span className="text-xs font-bold text-customText dark:text-customText-dark flex items-center gap-1.5 shrink-0">
+            <ArrowRightLeft size={14} className="text-primary" /> Transfer {selectedRows.length} selected to
+          </span>
+          <select
+            value={transferTarget}
+            onChange={(e) => setTransferTarget(e.target.value)}
+            className="glass-input text-xs py-2 flex-1 min-w-0"
+          >
+            <option value="">Select department...</option>
+            {departments.filter((d) => d !== 'No Department').map((d) => (
+              <option key={d} value={d}>{d}</option>
+            ))}
+          </select>
+          <button
+            type="button"
+            disabled={busy || selectedRows.length === 0 || !transferTarget}
+            onClick={handleTransfer}
+            className="btn-primary py-2 px-4 text-xs disabled:opacity-50 shrink-0"
+          >
+            Transfer
+          </button>
+        </div>
+
         <p className="text-[11px] text-customText-muted dark:text-customText-mutedDark">
-          Tick the header box to select all faculty shown (overall, or a whole department using the chips above), or tick individual faculty.
-          This is the only place where faculty can be made Non-Teaching. HOD, Sub Admin and Absent Controller accounts are listed for the PDF but cannot be marked.
+          Tick the header box to select everyone selectable shown (overall, or a whole department using the chips above), or tick individuals.
+          This is the only place where faculty can be made Non-Teaching. Faculty and Exam Cell staff can be transferred; HOD, Sub Admin,
+          Absent Controller and the Exam Cell Head are listed for the PDF only.
         </p>
 
         {loading ? (
@@ -291,7 +393,7 @@ const StaffManagement = () => {
               <thead className="bg-slate-50 dark:bg-slate-800/60 sticky top-0 z-10">
                 <tr className="text-left text-[11px] uppercase tracking-wider text-customText-muted dark:text-customText-mutedDark">
                   <th className="p-3 w-10">
-                    <input type="checkbox" checked={allVisibleSelected} onChange={toggleAllVisible} title="Select all faculty shown" />
+                    <input type="checkbox" checked={allVisibleSelected} onChange={toggleAllVisible} title="Select all shown" />
                   </th>
                   <th className="p-3">Name</th>
                   <th className="p-3">Login ID</th>
@@ -302,19 +404,19 @@ const StaffManagement = () => {
               </thead>
               <tbody>
                 {visible.map((s) => {
-                  const selectable = s.role === 'FACULTY';
-                  const isSel = selected.includes(s.id);
+                  const selectable = isSelectable(s);
+                  const isSel = selected.includes(s.key);
                   return (
                     <tr
-                      key={s.id}
-                      onClick={() => selectable && toggle(s.id)}
+                      key={s.key}
+                      onClick={() => selectable && toggle(s.key)}
                       className={`border-t border-slate-200/50 dark:border-slate-800/50 ${selectable ? 'cursor-pointer' : ''} ${
                         isSel ? 'bg-primary/10' : 'hover:bg-slate-50 dark:hover:bg-slate-800/30'
                       }`}
                     >
                       <td className="p-3">
                         {selectable && (
-                          <input type="checkbox" checked={isSel} onChange={() => toggle(s.id)} onClick={(e) => e.stopPropagation()} />
+                          <input type="checkbox" checked={isSel} onChange={() => toggle(s.key)} onClick={(e) => e.stopPropagation()} />
                         )}
                       </td>
                       <td className="p-3 font-bold text-customText dark:text-customText-dark">{s.name}</td>
@@ -322,7 +424,11 @@ const StaffManagement = () => {
                       <td className="p-3 text-xs text-customText-muted dark:text-customText-mutedDark">{ROLE_LABELS[s.role] || s.role}</td>
                       <td className="p-3 text-xs text-customText-muted dark:text-customText-mutedDark">{shortDept(s.department)}</td>
                       <td className="p-3">
-                        {s.role === 'FACULTY' ? (
+                        {s.department === EXAM_CELL_DEPT ? (
+                          <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full uppercase tracking-wider bg-violet-500/15 text-violet-700 dark:text-violet-400">
+                            Exam Cell
+                          </span>
+                        ) : s.role === 'FACULTY' ? (
                           <span
                             className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full uppercase tracking-wider ${
                               s.staffType === 'NON_TEACHING'
@@ -349,6 +455,49 @@ const StaffManagement = () => {
           </div>
         )}
       </div>
+
+      {showNewDept && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 modal-wrapper-fullscreen">
+          <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm modal-backdrop-responsive" onClick={() => setShowNewDept(false)} />
+          <form
+            onSubmit={handleCreateDepartment}
+            className="relative glass-card bg-white dark:bg-slate-900 w-full max-w-md p-6 shadow-2xl z-10 space-y-4 modal-card-fullscreen"
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
+              <h3 className="font-extrabold text-base text-customText dark:text-customText-dark flex items-center gap-2">
+                <Plus size={18} className="text-primary" /> Create New Department
+              </h3>
+              <button type="button" onClick={() => setShowNewDept(false)} className="text-slate-400 hover:text-slate-600">
+                <X size={18} />
+              </button>
+            </div>
+            <div className="space-y-1">
+              <label className="text-[11px] font-bold uppercase tracking-wider text-customText-muted dark:text-customText-mutedDark">
+                Department Name
+              </label>
+              <input
+                autoFocus
+                value={newDeptName}
+                onChange={(e) => setNewDeptName(e.target.value)}
+                placeholder="e.g. Department of Mechanical Engineering"
+                maxLength={150}
+                className="glass-input w-full text-sm"
+              />
+              <p className="text-[11px] text-customText-muted dark:text-customText-mutedDark">
+                Use the full name, like the existing ones (e.g. "Department of …"). It becomes available everywhere departments are chosen.
+              </p>
+            </div>
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setShowNewDept(false)} className="btn-secondary py-2 px-4 text-sm">
+                Cancel
+              </button>
+              <button type="submit" disabled={busy || newDeptName.trim().length < 2} className="btn-primary py-2 px-4 text-sm disabled:opacity-50">
+                {busy ? 'Creating...' : 'Create Department'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 };

@@ -385,6 +385,11 @@ router.post('/outpass/tickets', async (req, res) => {
             ...t,
             requests: Array.from(certMap.values())
           });
+        } else if (
+          String(t.id).startsWith('SYS_CONFIG_') &&
+          prev.updatedAt && (!t.updatedAt || new Date(t.updatedAt) < new Date(prev.updatedAt))
+        ) {
+          // Stale copy of a registry (e.g. Exam Cell staff changed by Super Admin) — keep the newer server version
         } else {
           ticketMap.set(t.id, { ...prev, ...t });
         }

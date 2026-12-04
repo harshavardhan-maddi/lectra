@@ -146,7 +146,8 @@ const Dashboard = ({ initialTab }) => {
   const [certificateRequests, setCertificateRequests] = useState([]);
   const [students, setStudents] = useState([]);
 
-  const [historyTypeFilter, setHistoryTypeFilter] = useState('ACCEPTED'); // 'ACCEPTED' | 'REJECTED' | 'CERTIFICATES'
+  const [historyTypeFilter, setHistoryTypeFilter] = useState('ACCEPTED'); // 'ACCEPTED' | 'REJECTED' | 'FACULTY' | 'STUDENT' | 'CERTIFICATES'
+  const [approvalView, setApprovalView] = useState(null); // 'FACULTY' | 'STUDENT' | 'CERTIFICATE' (null = auto-pick first with pending)
   const [selectedCertHistoryModal, setSelectedCertHistoryModal] = useState(null);
   const [studentModalActiveTab, setStudentModalActiveTab] = useState('outpasses'); // 'outpasses' | 'certificates'
   const [certActionSuccess, setCertActionSuccess] = useState('');
@@ -480,7 +481,27 @@ const Dashboard = ({ initialTab }) => {
     });
   }, [outpassTickets, user, students]);
 
-  const handleOpenStudentLeaveHistory = (rollNumber, studentName, section) => {
+  // Pending counts per request type for the approvals desk selector
+  const pendingApprovalCounts = useMemo(() => ({
+    FACULTY: deptTickets.filter(t => t.applicantType === 'FACULTY' && t.status === 'FORWARDED_TO_HOD').length,
+    STUDENT: deptTickets.filter(t => t.applicantType !== 'FACULTY' && (t.status === 'FORWARDED_TO_HOD' || t.status === 'PENDING_PARENT_CALL')).length,
+    CERTIFICATE: (certificateRequests || []).filter(c => {
+      if (c.status !== 'PENDING_HOD' && c.status !== 'PENDING') return false;
+      if (isTicketInUserDepartment(c, user)) return true;
+      if (c.rollNumber && students && students.length > 0) {
+        const clean = c.rollNumber.trim().toUpperCase();
+        return students.some(s => s.rollNumber && s.rollNumber.trim().toUpperCase() === clean);
+      }
+      return false;
+    }).length,
+  }), [deptTickets, certificateRequests, students, user]);
+
+  // Shown request type: the one picked, else the first type that has pending requests
+  const currentApprovalView = approvalView
+    || ['FACULTY', 'STUDENT', 'CERTIFICATE'].find(k => pendingApprovalCounts[k] > 0)
+    || 'FACULTY';
+
+  const handleOpenStudentLeaveHistory =(rollNumber, studentName, section) => {
     setStudentHistoryModalStudent({
       rollNumber,
       name: studentName,
@@ -2267,6 +2288,52 @@ const Dashboard = ({ initialTab }) => {
             );
           })()}
 
+          {/* Request type selector: Faculty / Student / Certificate */}
+          {(() => {
+            const pendingFaculty = pendingApprovalCounts.FACULTY;
+            const pendingStudent = pendingApprovalCounts.STUDENT;
+            const pendingCert = pendingApprovalCounts.CERTIFICATE;
+            const current = currentApprovalView;
+            const options = [
+              { key: 'FACULTY', label: 'Faculty Permissions', count: pendingFaculty, icon: Users },
+              { key: 'STUDENT', label: 'Student Permissions', count: pendingStudent, icon: GraduationCap },
+              { key: 'CERTIFICATE', label: 'Certificate Requests', count: pendingCert, icon: Award },
+            ];
+            return (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                {options.map(({ key, label, count, icon: Icon }) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setApprovalView(key)}
+                    className={`p-3 rounded-2xl border text-left flex items-center gap-3 transition-all cursor-pointer ${
+                      current === key
+                        ? 'bg-primary text-white border-primary shadow-md shadow-primary/20'
+                        : 'bg-white/60 dark:bg-slate-900/50 border-slate-200 dark:border-slate-800 text-customText dark:text-customText-dark hover:border-primary/40'
+                    }`}
+                  >
+                    <span className={`p-2 rounded-xl ${current === key ? 'bg-white/20' : 'bg-primary/10 text-primary'}`}>
+                      <Icon size={18} />
+                    </span>
+                    <span className="flex-1 min-w-0">
+                      <span className="block text-sm font-black truncate">{label}</span>
+                      <span className={`block text-[11px] font-semibold ${current === key ? 'text-white/80' : 'text-customText-muted'}`}>
+                        {count > 0 ? `${count} pending` : 'No pending requests'}
+                      </span>
+                    </span>
+                    {count > 0 && (
+                      <span className={`px-2 py-0.5 rounded-full text-xs font-black ${current === key ? 'bg-white text-primary' : 'bg-amber-500 text-white'}`}>
+                        {count}
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            );
+          })()}
+
+          {currentApprovalView === 'FACULTY' && (
+          <>
           {/* Section 1: Faculty Leave & Early Out Applications */}
           {(() => {
             const pendingFacultyTickets = deptTickets.filter(t => t.applicantType === 'FACULTY' && t.status === 'FORWARDED_TO_HOD');
@@ -2309,7 +2376,7 @@ const Dashboard = ({ initialTab }) => {
                 </div>
 
                 {pendingFacultyTickets.length === 0 ? (
-                  <div className="p-8 text-center rounded-3xl bg-slate-50 dark:bg-slate-900/40 border border-slate-200/60 dark:border-slate-800/60 space-y-2">
+                  <div className="p-6 text-center rounded-2xl bg-slate-50 dark:bg-slate-900/40 border border-slate-200/60 dark:border-slate-800/60 space-y-2">
                     <CheckCircle2 size={28} className="mx-auto text-emerald-500" />
                     <h4 className="font-bold text-sm text-customText dark:text-customText-dark">
                       No Pending Faculty Permission Requests
@@ -2319,11 +2386,11 @@ const Dashboard = ({ initialTab }) => {
                     </p>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-3">
                     {pendingFacultyTickets.map((ticket) => (
                       <div
                         key={ticket.id}
-                        className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4 relative overflow-hidden"
+                        className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3 relative overflow-hidden text-[13px]"
                       >
                         {/* Header */}
                         <div className="flex items-start justify-between gap-3">
@@ -2331,7 +2398,7 @@ const Dashboard = ({ initialTab }) => {
                             <span className="text-[10px] font-mono font-bold text-primary block">
                               {ticket.id}
                             </span>
-                            <h4 className="text-lg font-black text-customText dark:text-customText-dark mt-0.5">
+                            <h4 className="text-base font-black text-customText dark:text-customText-dark mt-0.5 leading-tight">
                               {ticket.facultyName || ticket.studentName}
                             </h4>
                             <div className="flex flex-wrap items-center gap-2 mt-1">
@@ -2394,7 +2461,7 @@ const Dashboard = ({ initialTab }) => {
                         </div>
 
                         {/* Stated Purpose & Timings */}
-                        <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950/40 border border-slate-100 dark:border-slate-800/80 space-y-1.5 text-xs">
+                        <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/40 border border-slate-100 dark:border-slate-800/80 space-y-1.5 text-xs">
                           <span className="text-[10px] font-bold text-customText-muted uppercase block">
                             Stated Purpose for Absence / Early Out:
                           </span>
@@ -2409,11 +2476,11 @@ const Dashboard = ({ initialTab }) => {
                         </div>
 
                         {/* HOD Action Buttons for Faculty */}
-                        <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex gap-2">
+                        <div className="pt-1.5 border-t border-slate-100 dark:border-slate-800 flex gap-2">
                           <button
                             type="button"
                             onClick={() => handleApproveFacultyLeaveHOD(ticket)}
-                            className="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black flex items-center justify-center gap-1.5 shadow-md shadow-emerald-600/20 transition-all cursor-pointer active:scale-95"
+                            className="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black flex items-center justify-center gap-1.5 shadow-md shadow-emerald-600/20 transition-all cursor-pointer active:scale-95"
                           >
                             <BadgeCheck size={16} />
                             <span>Accept & Forward to Watchman</span>
@@ -2422,7 +2489,7 @@ const Dashboard = ({ initialTab }) => {
                           <button
                             type="button"
                             onClick={() => handleRejectOutpassHOD(ticket, 'Permission denied by Head of Department.')}
-                            className="py-2.5 px-3.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 text-xs font-bold transition-colors cursor-pointer"
+                            className="py-2 px-3 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 text-xs font-bold transition-colors cursor-pointer"
                           >
                             Reject
                           </button>
@@ -2436,8 +2503,13 @@ const Dashboard = ({ initialTab }) => {
             );
           })()}
 
+          </>
+          )}
+
+          {currentApprovalView === 'STUDENT' && (
+          <>
           {/* Section 2: Student Outpass Applications */}
-          <div className="space-y-4 pt-4 border-t border-slate-200 dark:border-slate-800">
+          <div className="space-y-4">
             <div>
               <h3 className="text-lg font-black text-customText dark:text-customText-dark tracking-tight">
                 Student Outpass & Permission Requests
@@ -2450,7 +2522,7 @@ const Dashboard = ({ initialTab }) => {
             </div>
 
             {deptTickets.filter(t => t.applicantType !== 'FACULTY' && (t.status === 'FORWARDED_TO_HOD' || t.status === 'PENDING_PARENT_CALL')).length === 0 ? (
-              <div className="p-8 text-center rounded-3xl bg-slate-50 dark:bg-slate-900/40 border border-slate-200/60 dark:border-slate-800/60 space-y-2">
+              <div className="p-6 text-center rounded-2xl bg-slate-50 dark:bg-slate-900/40 border border-slate-200/60 dark:border-slate-800/60 space-y-2">
                 <CheckCircle2 size={28} className="mx-auto text-emerald-500" />
                 <h4 className="font-bold text-sm text-customText dark:text-customText-dark">
                   No Student Outpasses Pending Approval
@@ -2460,11 +2532,11 @@ const Dashboard = ({ initialTab }) => {
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-3">
                 {deptTickets.filter(t => t.applicantType !== 'FACULTY' && (t.status === 'FORWARDED_TO_HOD' || t.status === 'PENDING_PARENT_CALL')).map((ticket) => (
                   <div
                     key={ticket.id}
-                    className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4 relative overflow-hidden"
+                    className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3 relative overflow-hidden text-[13px]"
                   >
                     {/* Header */}
                     <div className="flex items-start justify-between gap-3">
@@ -2485,7 +2557,7 @@ const Dashboard = ({ initialTab }) => {
                             </span>
                           )}
                         </div>
-                        <h4 className="text-lg font-black text-customText dark:text-customText-dark mt-0.5">
+                        <h4 className="text-base font-black text-customText dark:text-customText-dark mt-0.5 leading-tight">
                           {ticket.studentName}
                         </h4>
                         <div className="flex items-center gap-2 mt-1">
@@ -2541,7 +2613,7 @@ const Dashboard = ({ initialTab }) => {
 
                     {/* Stated Reason & Route */}
                     {ticket.type === 'BLOCK_MOVEMENT' ? (
-                      <div className="p-3.5 rounded-2xl bg-emerald-500/5 dark:bg-emerald-950/20 border border-emerald-500/20 space-y-2 text-xs">
+                      <div className="p-2.5 rounded-xl bg-emerald-500/5 dark:bg-emerald-950/20 border border-emerald-500/20 space-y-2 text-xs">
                         <div className="flex items-center justify-between pb-1.5 border-b border-emerald-500/20">
                           <span className="text-[10px] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
                             <Building2 size={13} />
@@ -2565,7 +2637,7 @@ const Dashboard = ({ initialTab }) => {
                         </div>
                       </div>
                     ) : (
-                      <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950/40 border border-slate-100 dark:border-slate-800/80 space-y-1 text-xs">
+                      <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/40 border border-slate-100 dark:border-slate-800/80 space-y-1 text-xs">
                         <span className="text-[10px] font-bold text-customText-muted uppercase block">
                           Reason to Go Out:
                         </span>
@@ -2581,7 +2653,7 @@ const Dashboard = ({ initialTab }) => {
 
                     {/* Verification info */}
                     {ticket.status === 'PENDING_PARENT_CALL' ? (
-                      <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-xs space-y-1.5">
+                      <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-xs space-y-1.5">
                         <div className="flex items-center justify-between">
                           <span className="text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 text-amber-700 dark:text-amber-400">
                             <Clock size={13} />
@@ -2610,7 +2682,7 @@ const Dashboard = ({ initialTab }) => {
                         const isMentor = ticket.forwardedByRole === 'Mentor' || ticket.absentControllerAction?.role === 'Mentor';
                         const forwarderName = ticket.forwardedByName || ticket.absentControllerAction?.controllerName || (isMentor ? 'Faculty Mentor' : 'Absent Controller');
                         return (
-                          <div className={`p-3.5 rounded-2xl border text-xs space-y-1.5 ${
+                          <div className={`p-2.5 rounded-xl border text-xs space-y-1.5 ${
                             isMentor 
                               ? 'bg-purple-500/10 border-purple-500/25' 
                               : 'bg-blue-500/5 border-blue-500/20'
@@ -2643,11 +2715,11 @@ const Dashboard = ({ initialTab }) => {
                     )}
 
                     {/* Action Buttons for Students */}
-                    <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex gap-2">
+                    <div className="pt-1.5 border-t border-slate-100 dark:border-slate-800 flex gap-2">
                       <button
                         type="button"
                         onClick={() => handleGrantOutpass(ticket)}
-                        className="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black flex items-center justify-center gap-1.5 shadow-md shadow-emerald-600/20 transition-all cursor-pointer active:scale-95"
+                        className="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black flex items-center justify-center gap-1.5 shadow-md shadow-emerald-600/20 transition-all cursor-pointer active:scale-95"
                       >
                         <BadgeCheck size={16} />
                         <span>
@@ -2660,7 +2732,7 @@ const Dashboard = ({ initialTab }) => {
                       <button
                         type="button"
                         onClick={() => handleRejectOutpassHOD(ticket, ticket.type === 'BLOCK_MOVEMENT' ? 'Block movement permission denied by Head of Department.' : 'Permission denied by Head of Department.')}
-                        className="py-2.5 px-3.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 text-xs font-bold transition-colors cursor-pointer"
+                        className="py-2 px-3 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 text-xs font-bold transition-colors cursor-pointer"
                       >
                         Reject
                       </button>
@@ -2672,8 +2744,13 @@ const Dashboard = ({ initialTab }) => {
             )}
           </div>
 
+          </>
+          )}
+
+          {currentApprovalView === 'CERTIFICATE' && (
+          <>
           {/* Section 3: Student Certificate Requests (HOD Review & Clearance) */}
-          <div className="space-y-4 pt-4 border-t border-slate-200 dark:border-slate-800">
+          <div className="space-y-4">
             <div className="flex items-start justify-between flex-wrap gap-2">
               <div>
                 <h3 className="text-lg font-black text-customText dark:text-customText-dark tracking-tight flex items-center gap-2">
@@ -2687,13 +2764,13 @@ const Dashboard = ({ initialTab }) => {
             </div>
 
             {certActionSuccess && (
-              <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-bold flex items-center gap-2">
+              <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-bold flex items-center gap-2">
                 <CheckCircle2 size={16} />
                 <span>{certActionSuccess}</span>
               </div>
             )}
             {certActionError && (
-              <div className="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs font-bold flex items-center gap-2">
+              <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs font-bold flex items-center gap-2">
                 <AlertCircle size={16} />
                 <span>{certActionError}</span>
               </div>
@@ -2712,7 +2789,7 @@ const Dashboard = ({ initialTab }) => {
 
               if (deptCerts.length === 0) {
                 return (
-                  <div className="p-8 text-center rounded-3xl bg-slate-50 dark:bg-slate-900/40 border border-slate-200/60 dark:border-slate-800/60 space-y-2">
+                  <div className="p-6 text-center rounded-2xl bg-slate-50 dark:bg-slate-900/40 border border-slate-200/60 dark:border-slate-800/60 space-y-2">
                     <CheckCircle2 size={28} className="mx-auto text-emerald-500" />
                     <h4 className="font-bold text-sm text-customText dark:text-customText-dark">
                       No Certificate Requests Pending HOD Clearance
@@ -2725,14 +2802,14 @@ const Dashboard = ({ initialTab }) => {
               }
 
               return (
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-3">
                   {deptCerts.map((cert) => {
                     const isDirectAccept = isHodDirectlyAcceptableCertificate(cert.certificateName);
                     const isMemo = isMarksMemoCertificate(cert.certificateName);
                     return (
                       <div
                         key={cert.id}
-                        className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4 relative overflow-hidden"
+                        className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3 relative overflow-hidden text-[13px]"
                       >
                         <div className="flex items-start justify-between gap-3">
                           <div>
@@ -2757,7 +2834,7 @@ const Dashboard = ({ initialTab }) => {
                                 </span>
                               )}
                             </div>
-                            <h4 className="text-lg font-black text-customText dark:text-customText-dark mt-0.5">
+                            <h4 className="text-base font-black text-customText dark:text-customText-dark mt-0.5 leading-tight">
                               {cert.studentName}
                             </h4>
                             <div className="flex items-center gap-2 mt-1">
@@ -2781,7 +2858,7 @@ const Dashboard = ({ initialTab }) => {
                         </div>
 
                         {/* Certificate Details */}
-                        <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950/40 border border-slate-100 dark:border-slate-800/80 space-y-1.5 text-xs">
+                        <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/40 border border-slate-100 dark:border-slate-800/80 space-y-1.5 text-xs">
                           <div>
                             <span className="text-[10px] font-bold text-customText-muted uppercase block">Certificate Type Requested:</span>
                             <p className="text-sm font-black text-primary">📜 {cert.certificateName}</p>
@@ -2798,11 +2875,11 @@ const Dashboard = ({ initialTab }) => {
                         </div>
 
                         {/* Action Buttons */}
-                        <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex flex-wrap gap-2">
+                        <div className="pt-1.5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap gap-2">
                           <button
                             type="button"
                             onClick={() => handleAcceptCertHOD(cert)}
-                            className="flex-1 min-w-[130px] py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black flex items-center justify-center gap-1.5 shadow-md shadow-emerald-600/20 transition-all cursor-pointer active:scale-95"
+                            className="flex-1 min-w-[130px] py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black flex items-center justify-center gap-1.5 shadow-md shadow-emerald-600/20 transition-all cursor-pointer active:scale-95"
                             title="Directly accept and close with completed status"
                           >
                             <BadgeCheck size={15} />
@@ -2814,7 +2891,7 @@ const Dashboard = ({ initialTab }) => {
                             <button
                               type="button"
                               onClick={() => handleForwardCertToExamCellHOD(cert)}
-                              className="flex-1 min-w-[140px] py-2.5 px-3 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-black flex items-center justify-center gap-1.5 shadow-md shadow-purple-600/20 transition-all cursor-pointer active:scale-95"
+                              className="flex-1 min-w-[140px] py-2 px-3 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-black flex items-center justify-center gap-1.5 shadow-md shadow-purple-600/20 transition-all cursor-pointer active:scale-95"
                               title="Forward marks memo request to Examination Cell"
                             >
                               <GraduationCap size={15} />
@@ -2824,7 +2901,7 @@ const Dashboard = ({ initialTab }) => {
                             <button
                               type="button"
                               onClick={() => handleForwardCertToAOHOD(cert)}
-                              className="flex-1 min-w-[130px] py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black flex items-center justify-center gap-1.5 shadow-md shadow-indigo-600/20 transition-all cursor-pointer active:scale-95"
+                              className="flex-1 min-w-[130px] py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black flex items-center justify-center gap-1.5 shadow-md shadow-indigo-600/20 transition-all cursor-pointer active:scale-95"
                               title="Forward request to Administrative Officer (AO)"
                             >
                               <Send size={15} />
@@ -2835,7 +2912,7 @@ const Dashboard = ({ initialTab }) => {
                           <button
                             type="button"
                             onClick={() => handleRejectCertHOD(cert)}
-                            className="py-2.5 px-3.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 text-xs font-bold transition-colors cursor-pointer"
+                            className="py-2 px-3 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 text-xs font-bold transition-colors cursor-pointer"
                           >
                             Reject
                           </button>
@@ -2847,6 +2924,9 @@ const Dashboard = ({ initialTab }) => {
               );
             })()}
           </div>
+
+          </>
+          )}
 
           {/* All Outpass History for HOD */}
           <div className="pt-6 border-t border-slate-200 dark:border-slate-800 space-y-3">
@@ -2869,6 +2949,22 @@ const Dashboard = ({ initialTab }) => {
                     className={`px-3 py-1 rounded-xl text-xs font-black transition-all cursor-pointer ${historyTypeFilter === 'REJECTED' ? 'bg-rose-600 text-white shadow-sm' : 'bg-slate-100 dark:bg-slate-800 text-customText-muted hover:text-customText'}`}
                   >
                     ✕ Rejected Outpasses
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setHistoryTypeFilter('FACULTY')}
+                    className={`px-3 py-1 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${historyTypeFilter === 'FACULTY' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-slate-100 dark:bg-slate-800 text-customText-muted hover:text-customText'}`}
+                  >
+                    <Users size={13} />
+                    <span>Faculty Permissions</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setHistoryTypeFilter('STUDENT')}
+                    className={`px-3 py-1 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${historyTypeFilter === 'STUDENT' ? 'bg-sky-600 text-white shadow-sm' : 'bg-slate-100 dark:bg-slate-800 text-customText-muted hover:text-customText'}`}
+                  >
+                    <GraduationCap size={13} />
+                    <span>Student Permissions</span>
                   </button>
                   <button
                     type="button"
@@ -3042,8 +3138,12 @@ const Dashboard = ({ initialTab }) => {
                     const filteredDeptHistory = deptTickets.filter(t => {
                       const isAccepted = t.status === 'PERMISSION_GRANTED' || t.status === 'SENT_OUT' || t.status === 'ACCEPTED' || t.status === 'FACULTY_OUT';
                       const isRejected = t.status === 'REJECTED';
+                      const isFacultyApplicant = t.applicantType === 'FACULTY' || t.applicantType === 'HOD' || t.applicantType === 'OFFICE';
                       if (historyTypeFilter === 'ACCEPTED') return isAccepted;
                       if (historyTypeFilter === 'REJECTED') return isRejected;
+                      // Faculty / Student chips: all processed requests of that applicant type
+                      if (historyTypeFilter === 'FACULTY') return isFacultyApplicant && (isAccepted || isRejected);
+                      if (historyTypeFilter === 'STUDENT') return !isFacultyApplicant && (isAccepted || isRejected);
                       return true;
                     });
 
@@ -3051,7 +3151,7 @@ const Dashboard = ({ initialTab }) => {
                       return (
                         <tr>
                           <td colSpan={7} className="p-6 text-center text-customText-muted text-xs">
-                            No {historyTypeFilter.toLowerCase()} tickets found in department history.
+                            No {historyTypeFilter === 'FACULTY' ? 'faculty permission' : historyTypeFilter === 'STUDENT' ? 'student permission' : historyTypeFilter.toLowerCase()} tickets found in department history.
                           </td>
                         </tr>
                       );

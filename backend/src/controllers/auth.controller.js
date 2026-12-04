@@ -488,6 +488,13 @@ const getDepartments = async (req, res) => {
       }
     });
 
+    // Departments created by Super Admin (may not have any staff / sections yet)
+    try {
+      const known = await prisma.systemSetting.findUnique({ where: { key: 'known_departments' } });
+      const list = known ? JSON.parse(known.value || '[]') : [];
+      if (Array.isArray(list)) list.forEach(d => d && String(d).trim() && deptsSet.add(String(d).trim()));
+    } catch (e) {}
+
     res.json(Array.from(deptsSet).filter(Boolean).sort());
   } catch (error) {
     console.error('Get departments error:', error);

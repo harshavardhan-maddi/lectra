@@ -80,41 +80,56 @@
 }
 
 /* ------------------------------------------------------------------
-   Dialogs: centered window on desktop, bottom sheet on mobile.
+   Dialogs: FULL SCREEN on desktop / tablet, BOTTOM SHEET on mobile.
    Applies to every modal using the shared classes:
    .modal-wrapper-fullscreen  (overlay)
    .modal-card-fullscreen / .modal-window-fullscreen  (dialog box)
    ------------------------------------------------------------------ */
-@layer components {
-  /* Desktop / tablet: centered dialog (Tailwind max-w-* utilities still set the width) */
+.modal-window-fullscreen {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background-color: #ffffff;
+}
+
+.dark .modal-window-fullscreen {
+  background-color: #0f172a;
+}
+
+/* Desktop / tablet: full screen window */
+@media screen and (min-width: 768px) {
   .modal-wrapper-fullscreen {
-    padding: 1.5rem;
-    overflow-y: auto;
+    padding: 0 !important;
+    align-items: stretch !important;
+    justify-content: stretch !important;
+    overflow: hidden !important;
+  }
+
+  .modal-card-fullscreen,
+  .modal-window-fullscreen {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 100vh !important;
+    max-height: 100vh !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
   }
 
   .modal-card-fullscreen {
-    max-height: 90vh;
-    overflow-y: auto;
+    overflow-y: auto !important;
   }
 
   .modal-window-fullscreen {
-    position: relative;
-    z-index: 10;
-    width: 100%;
-    max-width: 42rem;
-    max-height: 90vh;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    border-radius: 1.5rem;
-    border: 1px solid rgba(226, 232, 240, 0.8);
-    background-color: #ffffff;
-    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    overflow: hidden !important;
   }
 
-  .dark .modal-window-fullscreen {
-    background-color: #0f172a;
-    border-color: rgba(30, 41, 59, 0.8);
+  /* Overlay backdrop is fully covered by the window */
+  .modal-backdrop-responsive {
+    display: none !important;
   }
 }
 
