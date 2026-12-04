@@ -26,7 +26,9 @@ import {
   Search,
   History,
   Award,
-  GraduationCap
+  GraduationCap,
+  ChevronRight,
+  ArrowLeft
 } from 'lucide-react';
 import logo from '../neclogo.png';
 import Loading from '../components/Loading';
@@ -136,7 +138,7 @@ const Login = () => {
   const [successInfo, setSuccessInfo] = useState(null);
 
   // Student Service Tab: 'outpass' (Leave/Outpass) | 'block' (Out of Block Permission) | 'certificate' (Certificate Request)
-  const [studentServiceTab, setStudentServiceTab] = useState('outpass');
+  const [studentServiceTab, setStudentServiceTab] = useState(null); // null = services menu
 
   // Out of Block Permission states
   const [blockStep, setBlockStep] = useState(1);
@@ -762,45 +764,59 @@ const Login = () => {
     <>
       {/* 1. Intro Splash Screen */}
       {introVisible && (
-        <div 
-          className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-50 dark:bg-slate-950 text-customText dark:text-customText-dark select-none transition-all duration-700 ${
-            introFadeOut ? 'opacity-0 scale-98 pointer-events-none' : 'opacity-100 scale-100'
+        <div
+          className={`fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden select-none transition-all duration-700 bg-gradient-to-br from-[#0b1230] via-[#1a2a6c] to-[#0b1230] ${
+            introFadeOut ? 'opacity-0 scale-105 pointer-events-none' : 'opacity-100 scale-100'
           }`}
         >
-          <div className="absolute top-1/4 left-1/4 w-96 h-96 rounded-full bg-primary/10 dark:bg-primary-dark/5 blur-3xl animate-pulse" style={{ animationDuration: '4s' }} />
-          <div className="absolute bottom-1/4 right-1/4 w-96 h-96 rounded-full bg-secondary/10 dark:bg-secondary-dark/5 blur-3xl animate-pulse" style={{ animationDuration: '4s' }} />
-          
-          <div className="flex flex-col items-center max-w-lg px-6 text-center z-10">
-            <div className="relative w-32 h-32 flex items-center justify-center mb-6">
-              <div 
-                className="absolute inset-0 rounded-full border-[3px] border-t-primary border-r-transparent border-b-secondary border-l-transparent animate-spin"
-                style={{ animationDuration: '1.2s' }}
-              />
-              <div 
-                className="absolute -inset-2 rounded-full border border-t-transparent border-r-secondary/40 border-b-transparent border-l-primary/40 animate-spin"
-                style={{ animationDuration: '2.5s', animationDirection: 'reverse' }}
-              />
-              <img 
-                src={logo} 
-                alt="NEC Logo" 
-                className="w-24 h-24 rounded-full object-contain shadow-2xl animate-pulse bg-white dark:bg-slate-900 p-1 border border-slate-200/50 dark:border-slate-800/50" 
-                style={{ animationDuration: '2s' }}
-              />
+          <style>{`
+            @keyframes inLogo { 0% { opacity: 0; transform: scale(.4) rotate(-20deg) } 60% { opacity: 1; transform: scale(1.08) rotate(3deg) } 100% { transform: scale(1) rotate(0) } }
+            @keyframes inRing { 0% { transform: scale(.9); opacity: .55 } 100% { transform: scale(2.4); opacity: 0 } }
+            @keyframes inUp { from { opacity: 0; transform: translateY(18px); filter: blur(4px) } to { opacity: 1; transform: none; filter: none } }
+            @keyframes inShine { from { background-position: -200% 0 } to { background-position: 200% 0 } }
+            @keyframes inFloat { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-14px) } }
+            @keyframes inSpin { to { transform: rotate(360deg) } }
+            .in-logo { animation: inLogo .9s cubic-bezier(.2,1.2,.4,1) both }
+            .in-ring { animation: inRing 2.2s ease-out infinite }
+            .in-up { animation: inUp .7s ease-out both }
+            .in-shine { background: linear-gradient(90deg, #ffffff 20%, #a5b4fc 40%, #fde68a 50%, #a5b4fc 60%, #ffffff 80%); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: inShine 2.6s linear infinite }
+            .in-float { animation: inFloat 6s ease-in-out infinite }
+            .in-orbit { animation: inSpin 6s linear infinite }
+            @media (prefers-reduced-motion: reduce) { .in-logo, .in-ring, .in-up, .in-shine, .in-float, .in-orbit { animation: none } .in-ring { display: none } }
+          `}</style>
+
+          {/* Soft floating light blobs + subtle grid */}
+          <div className="in-float absolute -top-24 -left-24 w-80 h-80 rounded-full bg-indigo-500/30 blur-3xl" />
+          <div className="in-float absolute -bottom-24 -right-24 w-96 h-96 rounded-full bg-amber-400/20 blur-3xl" style={{ animationDelay: '-3s' }} />
+          <div className="absolute inset-0 opacity-[0.07]" style={{ backgroundImage: 'linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px)', backgroundSize: '40px 40px' }} />
+
+          <div className="relative flex flex-col items-center px-6 text-center">
+            {/* Logo with pulse rings and orbiting dot */}
+            <div className="relative w-36 h-36 sm:w-40 sm:h-40 mb-8 flex items-center justify-center">
+              <span className="in-ring absolute inset-0 rounded-full border-2 border-white/40" />
+              <span className="in-ring absolute inset-0 rounded-full border-2 border-amber-300/40" style={{ animationDelay: '.7s' }} />
+              <span className="in-ring absolute inset-0 rounded-full border-2 border-indigo-300/40" style={{ animationDelay: '1.4s' }} />
+              <div className="in-orbit absolute -inset-3">
+                <span className="absolute top-0 left-1/2 -ml-1.5 w-3 h-3 rounded-full bg-amber-300 shadow-[0_0_12px_4px_rgba(252,211,77,.6)]" />
+              </div>
+              <div className="in-logo relative w-full h-full rounded-full bg-white p-2 shadow-[0_0_60px_10px_rgba(129,140,248,.45)]">
+                <img src={logo} alt="NEC Logo" className="w-full h-full rounded-full object-contain" />
+              </div>
             </div>
 
-            <h1 className="text-xs font-extrabold tracking-[0.35em] text-primary-dark dark:text-primary uppercase mb-2 animate-fade-in">
+            <p className="in-up text-[10px] sm:text-xs font-bold tracking-[0.35em] uppercase text-indigo-200" style={{ animationDelay: '.5s' }}>
               Narasaraopeta Engineering College
-            </h1>
-            <h2 className="text-2xl font-extrabold tracking-tight text-customText dark:text-customText-dark mb-2">
+            </p>
+            <h1 className="in-up in-shine mt-2 text-5xl sm:text-6xl font-black tracking-tight" style={{ animationDelay: '.75s, 1.5s' }}>
               Lectra
-            </h2>
-            <p className="text-[10px] text-customText-muted dark:text-customText-mutedDark font-bold tracking-widest uppercase mb-8">
-              Campus Gate Permission & Attendance Portal
+            </h1>
+            <p className="in-up mt-3 text-xs sm:text-sm text-indigo-100/80 font-medium" style={{ animationDelay: '1s' }}>
+              Campus Gate Permission &amp; Attendance Portal
             </p>
 
-            <div className="w-48 h-1 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden relative border border-slate-300/30 dark:border-slate-700/30">
-              <div 
-                className="h-full bg-gradient-to-r from-primary to-secondary transition-all duration-[2450ms] ease-out"
+            <div className="in-up mt-10 w-52 h-1.5 rounded-full bg-white/10 overflow-hidden" style={{ animationDelay: '1.2s' }}>
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-indigo-400 via-sky-300 to-amber-300 transition-all duration-[2450ms] ease-out"
                 style={{ width: progressWidth }}
               />
             </div>
@@ -864,95 +880,78 @@ const Login = () => {
         </header>
 
         {/* 3. Main Body: Switch between Landing Box and Staff Login Card */}
-        <main className="flex-1 flex flex-col items-center justify-center p-3 sm:p-6 pb-20 sm:pb-8 z-10 w-full max-w-4xl mx-auto my-auto">
+        <main className="flex-1 flex flex-col items-center justify-center p-3 sm:p-6 pb-8 z-10 w-full max-w-4xl mx-auto my-auto">
           
           {viewMode === 'landing' ? (
             <div className="w-full max-w-3xl space-y-4 sm:space-y-5 flex flex-col items-center animate-fade-in">
               
-              {/* Modules Switcher Tabs (Absent Controller / HOD Style) */}
-              <div className="w-full flex items-center gap-2 pb-1 overflow-x-auto sm:flex-wrap no-scrollbar -mx-1 px-1">
-                <button
-                  type="button"
-                  onClick={() => setStudentServiceTab('outpass')}
-                  className={`px-3.5 py-2.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
-                    studentServiceTab === 'outpass'
-                      ? 'bg-primary text-white shadow-md shadow-primary/20 scale-[1.02]'
-                      : 'bg-white/80 dark:bg-slate-800/80 text-customText-muted hover:text-customText border border-slate-200/80 dark:border-slate-800/80'
-                  }`}
-                >
-                  <FileText size={16} />
-                  <span>Leave Application</span>
-                  <span className={`text-[10px] uppercase font-bold px-1.5 py-0.5 rounded ${
-                    studentServiceTab === 'outpass' 
-                      ? 'bg-white/20 text-white' 
-                      : 'bg-slate-100 dark:bg-slate-700/60 text-slate-500 dark:text-slate-400'
-                  }`}>
-                    Gate Pass
-                  </span>
-                </button>
+              {/* Services menu: options listed one by one */}
+              {!studentServiceTab && (
+                <div className="w-full max-w-xl mx-auto animate-fade-in">
+                  <div className="text-center mb-6 sm:mb-8">
+                    <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-customText dark:text-customText-dark">
+                      Student Services
+                    </h2>
+                    <p className="mt-1 text-sm text-customText-muted dark:text-customText-mutedDark">
+                      What would you like to apply for?
+                    </p>
+                  </div>
 
-                <button
-                  type="button"
-                  onClick={() => setStudentServiceTab('block')}
-                  className={`px-3.5 py-2.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
-                    studentServiceTab === 'block'
-                      ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/20 scale-[1.02]'
-                      : 'bg-white/80 dark:bg-slate-800/80 text-customText-muted hover:text-customText border border-slate-200/80 dark:border-slate-800/80'
-                  }`}
-                >
-                  <Building2 size={16} />
-                  <span>Out of Block</span>
-                  <span className={`text-[10px] uppercase font-bold px-1.5 py-0.5 rounded ${
-                    studentServiceTab === 'block' 
-                      ? 'bg-white/20 text-white' 
-                      : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20'
-                  }`}>
-                    HOD
-                  </span>
-                </button>
+                  <div className="space-y-3 sm:space-y-4">
+                    {[
+                      { key: 'outpass', title: 'Outpass', desc: 'Apply for leave / permission to go out of campus', icon: FileText, tile: 'from-indigo-500 to-blue-600', ring: 'hover:border-indigo-400/60' },
+                      { key: 'certificate', title: 'Certificate', desc: 'Request bonafide, study and other certificates', icon: Award, tile: 'from-sky-500 to-cyan-600', ring: 'hover:border-sky-400/60' },
+                      { key: 'block', title: 'Out Of Block', desc: 'Get HOD permission to move to another block', icon: Building2, tile: 'from-emerald-500 to-teal-600', ring: 'hover:border-emerald-400/60' },
+                    ].map(({ key, title, desc, icon: Icon, tile, ring }, idx) => (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => { setStudentServiceTab(key); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                        className={`group w-full flex items-center gap-4 p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl hover:-translate-y-0.5 active:scale-[.98] transition-all text-left cursor-pointer animate-fade-in ${ring}`}
+                        style={{ animationDelay: `${idx * 80}ms` }}
+                      >
+                        <span className={`w-14 h-14 sm:w-16 sm:h-16 shrink-0 rounded-2xl bg-gradient-to-br ${tile} text-white flex items-center justify-center shadow-lg`}>
+                          <Icon size={28} />
+                        </span>
+                        <span className="flex-1 min-w-0">
+                          <span className="block text-lg sm:text-xl font-black text-customText dark:text-customText-dark">{title}</span>
+                          <span className="block text-xs sm:text-sm text-customText-muted dark:text-customText-mutedDark">{desc}</span>
+                        </span>
+                        <ChevronRight size={22} className="shrink-0 text-slate-300 dark:text-slate-600 group-hover:text-slate-500 group-hover:translate-x-1 transition-all" />
+                      </button>
+                    ))}
+                  </div>
 
-                <button
-                  type="button"
-                  onClick={() => setStudentServiceTab('certificate')}
-                  className={`px-3.5 py-2.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
-                    studentServiceTab === 'certificate'
-                      ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20 scale-[1.02]'
-                      : 'bg-white/80 dark:bg-slate-800/80 text-customText-muted hover:text-customText border border-slate-200/80 dark:border-slate-800/80'
-                  }`}
-                >
-                  <Award size={16} />
-                  <span>Certificates</span>
-                  <span className={`text-[10px] uppercase font-bold px-1.5 py-0.5 rounded ${
-                    studentServiceTab === 'certificate' 
-                      ? 'bg-white/20 text-white' 
-                      : 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20'
-                  }`}>
-                    Office
-                  </span>
-                </button>
+                  {/* Small, normal Track Status link at the bottom */}
+                  <div className="mt-8 text-center">
+                    <button
+                      type="button"
+                      onClick={() => { setStudentServiceTab('status'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold text-customText-muted dark:text-customText-mutedDark hover:text-primary-dark dark:hover:text-primary underline-offset-4 hover:underline cursor-pointer"
+                    >
+                      <Search size={14} />
+                      Track application status
+                    </button>
+                  </div>
+                </div>
+              )}
 
-                <button
-                  type="button"
-                  onClick={() => setStudentServiceTab('status')}
-                  className={`px-3.5 py-2.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
-                    studentServiceTab === 'status'
-                      ? 'bg-purple-600 text-white shadow-md shadow-purple-600/20 scale-[1.02]'
-                      : 'bg-white/80 dark:bg-slate-800/80 text-customText-muted hover:text-customText border border-slate-200/80 dark:border-slate-800/80'
-                  }`}
-                >
-                  <Search size={16} />
-                  <span>Track Status</span>
-                  <span className={`text-[10px] uppercase font-bold px-1.5 py-0.5 rounded ${
-                    studentServiceTab === 'status' 
-                      ? 'bg-white/20 text-white' 
-                      : 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20'
-                  }`}>
-                    Live
-                  </span>
-                </button>
-              </div>
+              {/* Back to services menu */}
+              {studentServiceTab && (
+                <div className="w-full">
+                  <button
+                    type="button"
+                    onClick={() => setStudentServiceTab(null)}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-bold text-customText-muted dark:text-customText-mutedDark hover:text-customText dark:hover:text-customText-dark hover:bg-white dark:hover:bg-slate-900 transition-colors cursor-pointer"
+                  >
+                    <ArrowLeft size={16} />
+                    Back
+                  </button>
+                </div>
+              )}
 
               {/* ACTIVE MODULE CONTAINER CARD (Absent Controller / HOD Style) */}
+              {studentServiceTab && (
               <div className="w-full bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl shadow-xl border border-slate-200 dark:border-slate-800 p-4 sm:p-8 animate-fade-in space-y-5 sm:space-y-6 relative">
 
               {studentServiceTab === 'outpass' ? (
@@ -2688,6 +2687,7 @@ const Login = () => {
                 </>
               )}
             </div>
+              )}
 
           </div>
 
@@ -2823,114 +2823,11 @@ const Login = () => {
         </main>
 
         {/* 4. Footer */}
-        <footer className="w-full text-center py-4 pb-16 sm:pb-4 border-t border-slate-200/40 dark:border-slate-800/40 bg-white/40 dark:bg-slate-900/40 backdrop-blur-sm z-10">
+        <footer className="w-full text-center py-4 border-t border-slate-200/40 dark:border-slate-800/40 bg-white/40 dark:bg-slate-900/40 backdrop-blur-sm z-10">
           <p className="text-xs text-customText-muted dark:text-customText-mutedDark font-medium">
             © {new Date().getFullYear()} Narasaraopeta Engineering College (Autonomous)
           </p>
         </footer>
-
-        {/* NATIVE MOBILE APP BOTTOM NAVIGATION BAR (DOCK) FOR STUDENT PORTAL (Absent Controller / HOD Style) */}
-        {viewMode === 'landing' && (
-          <nav 
-            className="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-t border-slate-200/80 dark:border-slate-800/80 shadow-[0_-4px_24px_rgba(0,0,0,0.08)] pb-safe transition-all duration-300 print:hidden"
-            style={{ paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 8px)' }}
-          >
-            <div className="h-14 flex items-center justify-around px-1">
-              <button
-                type="button"
-                onClick={() => setStudentServiceTab('outpass')}
-                className={`flex flex-col items-center justify-center flex-1 py-1 px-1 transition-all active:scale-90 relative cursor-pointer ${
-                  studentServiceTab === 'outpass'
-                    ? 'text-primary font-bold'
-                    : 'text-customText-muted dark:text-customText-mutedDark hover:text-customText'
-                }`}
-              >
-                <div className="relative">
-                  <FileText size={19} className={studentServiceTab === 'outpass' ? 'scale-110 transition-transform' : ''} />
-                  {studentServiceTab === 'outpass' && (
-                    <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-primary shadow-xs" />
-                  )}
-                </div>
-                <span className="text-[10px] tracking-tight mt-0.5 truncate max-w-[64px]">
-                  Leave Pass
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setStudentServiceTab('block')}
-                className={`flex flex-col items-center justify-center flex-1 py-1 px-1 transition-all active:scale-90 relative cursor-pointer ${
-                  studentServiceTab === 'block'
-                    ? 'text-emerald-600 dark:text-emerald-400 font-bold'
-                    : 'text-customText-muted dark:text-customText-mutedDark hover:text-customText'
-                }`}
-              >
-                <div className="relative">
-                  <Building2 size={19} className={studentServiceTab === 'block' ? 'scale-110 transition-transform' : ''} />
-                  {studentServiceTab === 'block' && (
-                    <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-emerald-600 shadow-xs" />
-                  )}
-                </div>
-                <span className="text-[10px] tracking-tight mt-0.5 truncate max-w-[64px]">
-                  Out of Block
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setStudentServiceTab('certificate')}
-                className={`flex flex-col items-center justify-center flex-1 py-1 px-1 transition-all active:scale-90 relative cursor-pointer ${
-                  studentServiceTab === 'certificate'
-                    ? 'text-blue-600 dark:text-blue-400 font-bold'
-                    : 'text-customText-muted dark:text-customText-mutedDark hover:text-customText'
-                }`}
-              >
-                <div className="relative">
-                  <Award size={19} className={studentServiceTab === 'certificate' ? 'scale-110 transition-transform' : ''} />
-                  {studentServiceTab === 'certificate' && (
-                    <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-blue-600 shadow-xs" />
-                  )}
-                </div>
-                <span className="text-[10px] tracking-tight mt-0.5 truncate max-w-[64px]">
-                  Certificates
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setStudentServiceTab('status')}
-                className={`flex flex-col items-center justify-center flex-1 py-1 px-1 transition-all active:scale-90 relative cursor-pointer ${
-                  studentServiceTab === 'status'
-                    ? 'text-purple-600 dark:text-purple-400 font-bold'
-                    : 'text-customText-muted dark:text-customText-mutedDark hover:text-customText'
-                }`}
-              >
-                <div className="relative">
-                  <Search size={19} className={studentServiceTab === 'status' ? 'scale-110 transition-transform' : ''} />
-                  {studentServiceTab === 'status' && (
-                    <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-purple-600 shadow-xs" />
-                  )}
-                </div>
-                <span className="text-[10px] tracking-tight mt-0.5 truncate max-w-[64px]">
-                  Status
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setViewMode('login')}
-                className="flex flex-col items-center justify-center flex-1 py-1 px-1 transition-all active:scale-90 relative cursor-pointer text-customText-muted dark:text-customText-mutedDark hover:text-primary"
-              >
-                <div className="relative">
-                  <LogIn size={19} />
-                </div>
-                <span className="text-[10px] tracking-tight mt-0.5 truncate max-w-[64px]">
-                  Staff Login
-                </span>
-              </button>
-            </div>
-          </nav>
-        )}
 
       </div>
 
