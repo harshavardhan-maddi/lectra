@@ -1501,8 +1501,18 @@ export const applyFacultyLeave = async ({
 // in the faculty member's 2-per-month quota and shown in their permission history.
 export const MANUAL_PERMISSION_TYPE = 'FACULTY_MANUAL_PERMISSION';
 
-export const markFacultyPermissionCompleted = async ({ faculty, date, reason, markedBy }) => {
+// Permission types that can be marked (same as what faculty apply for)
+export const MANUAL_PERMISSION_KINDS = [
+  { value: 'FACULTY_ONE_HOUR', label: '1-Hour Permission' },
+  { value: 'FACULTY_4PM', label: '4:00 PM Permission' },
+  { value: 'FACULTY_OD', label: 'Official Duty (OD)' },
+];
+export const getManualPermissionLabel = (ticket) =>
+  (MANUAL_PERMISSION_KINDS.find(k => k.value === ticket?.permissionType) || {}).label || 'Permission';
+
+export const markFacultyPermissionCompleted = async ({ faculty, permissionKind, date, reason, markedBy }) => {
   if (!faculty || !faculty.userId) throw new Error('Please select a faculty member.');
+  if (!MANUAL_PERMISSION_KINDS.some(k => k.value === permissionKind)) throw new Error('Please select the type of permission.');
   if (!date) throw new Error('Please select the permission date.');
   if (!reason || !reason.trim()) throw new Error('Please enter the reason.');
 
@@ -1510,7 +1520,8 @@ export const markFacultyPermissionCompleted = async ({ faculty, date, reason, ma
   if (date > todayKey) throw new Error('Permission date cannot be in the future.');
 
   const quota = getFacultyMonthlyLeaveUsage(faculty.userId, date);
-  if (quota.isLimitExceeded) {
+  // OD is unlimited and does not count towards the 2-per-month quota
+  if (permissionKind !== 'FACULTY_OD' && quota.isLimitExceeded) {
     throw new Error(`${faculty.name} has already used ${quota.count} / ${quota.limit} permissions for ${quota.monthName}.`);
   }
 
@@ -1519,7 +1530,8 @@ export const markFacultyPermissionCompleted = async ({ faculty, date, reason, ma
   const newTicket = {
     id: `NEC-MAN-${date.replace(/-/g, '')}-${randomNum}`,
     type: MANUAL_PERMISSION_TYPE,
-    permissionType: MANUAL_PERMISSION_TYPE,
+    // permissionType carries the real kind so quota counting treats OD as OD
+    permissionType: permissionKind,
     applicantType: 'FACULTY',
     facultyId: faculty.id != null ? String(faculty.id) : undefined,
     facultyUserId: faculty.userId,
@@ -1527,7 +1539,7 @@ export const markFacultyPermissionCompleted = async ({ faculty, date, reason, ma
     department: faculty.department,
     section: faculty.department,
     date,
-    leaveTime: 'Marked complete',
+    leaveTime: permissionKind === 'FACULTY_4PM' ? '04:00 PM' : permissionKind === 'FACULTY_OD' ? 'On Duty' : 'Marked complete',
     purpose: reason.trim(),
     reason: reason.trim(),
     destination: `Marked complete by ${markedBy?.role === 'SUPER_ADMIN' ? 'Super Admin' : 'HOD'}`,

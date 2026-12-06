@@ -9,6 +9,8 @@ import {
   markFacultyPermissionCompleted,
   deleteOutpassTicket,
   MANUAL_PERMISSION_TYPE,
+  MANUAL_PERMISSION_KINDS,
+  getManualPermissionLabel,
 } from '../services/outpassService';
 import { Search, UserCog, CheckCircle2, Loader, Undo2, CalendarDays, ChevronLeft } from 'lucide-react';
 
@@ -46,6 +48,7 @@ const StaffPermissions = () => {
   const [tickets, setTickets] = useState(() => getAllOutpasses());
 
   const [selectedId, setSelectedId] = useState(null);
+  const [permissionKind, setPermissionKind] = useState('');
   const [date, setDate] = useState(todayKey());
   const [reason, setReason] = useState('');
   const [saving, setSaving] = useState(false);
@@ -109,6 +112,7 @@ const StaffPermissions = () => {
 
   const selectFaculty = (f) => {
     setSelectedId(f.userId);
+    setPermissionKind('');
     setDate(todayKey());
     setReason('');
     setError('');
@@ -121,16 +125,18 @@ const StaffPermissions = () => {
     try {
       const ticket = await markFacultyPermissionCompleted({
         faculty: selected,
+        permissionKind,
         date,
         reason,
         markedBy: { name: user?.name, userId: user?.userId, role: user?.role },
       });
       setTickets(getAllOutpasses());
       setReason('');
-      toast?.success?.(`Permission marked as completed for ${selected.name}.`);
+      setPermissionKind('');
+      toast?.success?.(`${getManualPermissionLabel(ticket)} marked as completed for ${selected.name}.`);
       logActivity?.({
         action: 'FACULTY_PERMISSION_MARKED',
-        details: `Marked permission complete for ${selected.name} (${selected.userId}) on ${date}. Reason: ${reason.trim()}. Ref ${ticket.id}`,
+        details: `Marked ${getManualPermissionLabel(ticket)} complete for ${selected.name} (${selected.userId}) on ${date}. Reason: ${reason.trim()}. Ref ${ticket.id}`,
       });
     } catch (err) {
       setError(err.message || 'Could not mark permission.');
@@ -157,7 +163,8 @@ const StaffPermissions = () => {
     }
   };
 
-  const limitReached = selectedUsage?.isLimitExceeded;
+  // OD is unlimited, so the 2-per-month limit only applies to 1-Hour and 4:00 PM
+  const limitReached = !!permissionKind && permissionKind !== 'FACULTY_OD' && selectedUsage?.isLimitExceeded;
 
   return (
     <div className="space-y-5 animate-fade-in">
@@ -279,6 +286,38 @@ const StaffPermissions = () => {
                 <p className="mt-2 text-xs text-customText-muted">For {selectedUsage.monthName}</p>
 
                 <form onSubmit={handleMark} className="mt-5 space-y-4">
+                  <fieldset>
+                    <legend className="block text-xs font-bold text-customText-muted mb-1.5">Type of permission</legend>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      {MANUAL_PERMISSION_KINDS.map(k => {
+                        const active = permissionKind === k.value;
+                        return (
+                          <label
+                            key={k.value}
+                            className={`flex items-center gap-2 px-3 py-2.5 rounded-xl border text-sm cursor-pointer transition-colors ${
+                              active
+                                ? 'border-primary-dark bg-primary/10 text-primary-dark dark:text-primary font-semibold'
+                                : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                            }`}
+                          >
+                            <input
+                              type="radio"
+                              name="permission-kind"
+                              value={k.value}
+                              checked={active}
+                              onChange={() => { setPermissionKind(k.value); setError(''); }}
+                              className="accent-[#5C7CE5]"
+                            />
+                            <span>{k.label}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                    {permissionKind === 'FACULTY_OD' && (
+                      <p className="mt-1.5 text-xs text-customText-muted">OD is unlimited and is not counted in the 2-per-month limit.</p>
+                    )}
+                  </fieldset>
+
                   <div>
                     <label className="block text-xs font-bold text-customText-muted mb-1.5" htmlFor="perm-date">Permission date</label>
                     <input
@@ -313,7 +352,7 @@ const StaffPermissions = () => {
 
                   <button
                     type="submit"
-                    disabled={saving || limitReached || !reason.trim()}
+                    disabled={saving || limitReached || !permissionKind || !reason.trim()}
                     className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-primary-dark hover:bg-primary text-white text-sm font-bold disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-colors"
                   >
                     {saving ? <Loader size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}
@@ -336,7 +375,8 @@ const StaffPermissions = () => {
                         <CalendarDays size={16} className="mt-0.5 shrink-0 text-slate-400" />
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-semibold text-customText dark:text-customText-dark">
-                            {new Date(`${entry.date}T00:00:00`).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+                            {getManualPermissionLabel(entry)}
+                            <span className="font-normal text-customText-muted"> · {new Date(`${entry.date}T00:00:00`).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
                           </p>
                           <p className="text-sm text-customText dark:text-customText-dark break-words">{entry.reason}</p>
                           <p className="mt-0.5 text-xs text-customText-muted">

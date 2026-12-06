@@ -41,6 +41,7 @@ import {
   applyExamCellStaffLeave,
   getFacultyMonthlyLeaveUsage, 
   MANUAL_PERMISSION_TYPE,
+  getManualPermissionLabel,
   getFacultyLeaveHistory, 
   subscribeToOutpasses,
   getAllOutpasses,
@@ -1865,7 +1866,7 @@ const FacultyDashboard = () => {
                             </span>
                           ) : ticket.type === MANUAL_PERMISSION_TYPE ? (
                             <span className="px-2.5 py-0.5 rounded-lg bg-slate-500/10 text-slate-700 dark:text-slate-300 text-[11px] font-black border border-slate-500/25">
-                              Permission (Counted)
+                              {getManualPermissionLabel(ticket)}
                             </span>
                           ) : (
                             <span className="px-2.5 py-0.5 rounded-lg bg-blue-500/15 text-blue-700 dark:text-blue-400 text-[11px] font-black border border-blue-500/30">
