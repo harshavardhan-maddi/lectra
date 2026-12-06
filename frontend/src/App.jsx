@@ -21,6 +21,7 @@ import OfficeDashboard from './pages/OfficeDashboard';
 import ExamCellDashboard from './pages/ExamCellDashboard';
 import SemesterManagement from './pages/SemesterManagement';
 import StaffManagement from './pages/StaffManagement';
+import StaffPermissions from './pages/StaffPermissions';
 import PWAUpdateNotification from './components/PWAUpdateNotification';
 import { ToastProvider } from './context/ToastContext';
 import CookieConsentBanner from './components/CookieConsentBanner';
@@ -265,6 +266,18 @@ const AppRoutes = () => {
           <PrivateRoute allowedRoles={['HOD', 'SUPER_ADMIN']}>
             <Layout>
               <SemesterManagement />
+            </Layout>
+          </PrivateRoute>
+        }
+      />
+
+      {/* Staff Management: mark faculty monthly permissions as completed (HOD: own dept, Super Admin: all) */}
+      <Route
+        path="/staff-permissions"
+        element={
+          <PrivateRoute allowedRoles={['HOD', 'SUPER_ADMIN']}>
+            <Layout>
+              <StaffPermissions />
             </Layout>
           </PrivateRoute>
         }

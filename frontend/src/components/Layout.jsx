@@ -31,7 +31,8 @@ import {
   Activity,
   ArrowRightLeft,
   Archive,
-  UserCog
+  UserCog,
+  CalendarCheck
 } from 'lucide-react';
 
 const Layout = ({ children }) => {
@@ -180,6 +181,7 @@ const Layout = ({ children }) => {
       { name: 'Outpass Approvals', path: '/outpasses', icon: FileText },
       { name: 'Manage All Users', path: '/users', icon: Users },
       { name: 'Staff Management', path: '/staff', icon: UserCog },
+      { name: 'Staff Permissions', path: '/staff-permissions', icon: CalendarCheck },
       { name: 'Classrooms', path: '/classrooms', icon: CalendarDays },
       { name: 'Transfer Sections', path: '/semesters?tab=transfer', icon: ArrowRightLeft },
       { name: 'End Semester', path: '/semesters?tab=semester', icon: GraduationCap },
@@ -213,6 +215,7 @@ const Layout = ({ children }) => {
       { name: 'Reports', path: '/reports', icon: FileSpreadsheet }
     );
     if (user?.role === 'HOD') {
+      navLinks.push({ name: 'Staff Management', path: '/staff-permissions', icon: UserCog });
       navLinks.push({ name: 'Manage Users', path: '/users', icon: Users });
       navLinks.push({ name: 'Data Backup', path: '/backup', icon: Database });
       navLinks.push({ name: 'Past Semesters', path: '/semesters?tab=past', icon: Archive });

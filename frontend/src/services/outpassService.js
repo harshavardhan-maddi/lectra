@@ -1496,6 +1496,67 @@ export const applyFacultyLeave = async ({
   return newTicket;
 };
 
+// HOD / Super Admin marks one of a faculty member's monthly permissions as completed
+// (e.g. permission taken offline). Stored as a regular faculty ticket so it is counted
+// in the faculty member's 2-per-month quota and shown in their permission history.
+export const MANUAL_PERMISSION_TYPE = 'FACULTY_MANUAL_PERMISSION';
+
+export const markFacultyPermissionCompleted = async ({ faculty, date, reason, markedBy }) => {
+  if (!faculty || !faculty.userId) throw new Error('Please select a faculty member.');
+  if (!date) throw new Error('Please select the permission date.');
+  if (!reason || !reason.trim()) throw new Error('Please enter the reason.');
+
+  const todayKey = new Date().toISOString().slice(0, 10);
+  if (date > todayKey) throw new Error('Permission date cannot be in the future.');
+
+  const quota = getFacultyMonthlyLeaveUsage(faculty.userId, date);
+  if (quota.isLimitExceeded) {
+    throw new Error(`${faculty.name} has already used ${quota.count} / ${quota.limit} permissions for ${quota.monthName}.`);
+  }
+
+  const now = new Date();
+  const randomNum = Math.floor(1000 + Math.random() * 9000);
+  const newTicket = {
+    id: `NEC-MAN-${date.replace(/-/g, '')}-${randomNum}`,
+    type: MANUAL_PERMISSION_TYPE,
+    permissionType: MANUAL_PERMISSION_TYPE,
+    applicantType: 'FACULTY',
+    facultyId: faculty.id != null ? String(faculty.id) : undefined,
+    facultyUserId: faculty.userId,
+    facultyName: faculty.name,
+    department: faculty.department,
+    section: faculty.department,
+    date,
+    leaveTime: 'Marked complete',
+    purpose: reason.trim(),
+    reason: reason.trim(),
+    destination: `Marked complete by ${markedBy?.role === 'SUPER_ADMIN' ? 'Super Admin' : 'HOD'}`,
+    appliedAt: now.toISOString(),
+    appliedDate: now.toLocaleDateString('en-GB'),
+    appliedTime: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    status: 'COMPLETED',
+    manualEntry: {
+      markedByName: markedBy?.name || '',
+      markedByUserId: markedBy?.userId || '',
+      markedByRole: markedBy?.role || '',
+      markedAt: now.toISOString(),
+    },
+  };
+
+  const res = await fetch(`/api/student-attendance/outpass/tickets?_t=${Date.now()}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' },
+    body: JSON.stringify({ tickets: [newTicket] }),
+  });
+  if (!res.ok) throw new Error('Could not save. Please check your connection and try again.');
+  const data = await res.json();
+  if (data.success && Array.isArray(data.tickets)) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data.tickets));
+    window.dispatchEvent(new CustomEvent('lectra_outpass_updated', { detail: data.tickets.filter(t => t.applicantType !== 'SYSTEM_CONFIG') }));
+  }
+  return newTicket;
+};
+
 // HOD applies for Leave / Permission (One Hour, 4:00 PM, or OD Permission)
 // Routes directly to AO (Administrative Officer)
 export const applyHodLeave = async ({

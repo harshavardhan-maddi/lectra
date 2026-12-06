@@ -40,6 +40,7 @@ import {
   applyExamCellHeadLeave,
   applyExamCellStaffLeave,
   getFacultyMonthlyLeaveUsage, 
+  MANUAL_PERMISSION_TYPE,
   getFacultyLeaveHistory, 
   subscribeToOutpasses,
   getAllOutpasses,
@@ -1774,7 +1775,7 @@ const FacultyDashboard = () => {
                     onClick={() => setFacultyHistoryTab('ACCEPTED')}
                     className={`px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer ${facultyHistoryTab === 'ACCEPTED' ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-100 dark:bg-slate-800 text-customText-muted hover:text-customText'}`}
                   >
-                    ✓ Accepted ({facultyTickets.filter(t => t.status === 'PERMISSION_GRANTED' || t.status === 'FACULTY_OUT' || t.status === 'SENT_OUT' || t.status === 'ACCEPTED').length})
+                    ✓ Accepted ({facultyTickets.filter(t => t.status === 'PERMISSION_GRANTED' || t.status === 'FACULTY_OUT' || t.status === 'SENT_OUT' || t.status === 'ACCEPTED' || t.status === 'COMPLETED').length})
                   </button>
                   <button
                     type="button"
@@ -1822,7 +1823,7 @@ const FacultyDashboard = () => {
               <div className="divide-y divide-slate-100 dark:divide-slate-800">
                 {(() => {
                   const filteredFacTickets = facultyTickets.filter(t => {
-                    const isAcc = t.status === 'PERMISSION_GRANTED' || t.status === 'FACULTY_OUT' || t.status === 'SENT_OUT' || t.status === 'ACCEPTED';
+                    const isAcc = t.status === 'PERMISSION_GRANTED' || t.status === 'FACULTY_OUT' || t.status === 'SENT_OUT' || t.status === 'ACCEPTED' || t.status === 'COMPLETED';
                     const isRej = t.status === 'REJECTED';
                     if (facultyHistoryTab === 'ACCEPTED') return isAcc;
                     if (facultyHistoryTab === 'REJECTED') return isRej;
@@ -1861,6 +1862,10 @@ const FacultyDashboard = () => {
                           ) : ticket.type === 'FACULTY_EARLY_OUT' ? (
                             <span className="px-2.5 py-0.5 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-400 text-[11px] font-black border border-amber-500/30">
                               Early Out at {ticket.leaveTime}
+                            </span>
+                          ) : ticket.type === MANUAL_PERMISSION_TYPE ? (
+                            <span className="px-2.5 py-0.5 rounded-lg bg-slate-500/10 text-slate-700 dark:text-slate-300 text-[11px] font-black border border-slate-500/25">
+                              Permission (Counted)
                             </span>
                           ) : (
                             <span className="px-2.5 py-0.5 rounded-lg bg-blue-500/15 text-blue-700 dark:text-blue-400 text-[11px] font-black border border-blue-500/30">
@@ -1906,6 +1911,12 @@ const FacultyDashboard = () => {
                             )
                           )}
 
+                          {ticket.status === 'COMPLETED' && ticket.type === MANUAL_PERMISSION_TYPE && (
+                            <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 text-[10px] font-black border border-emerald-500/30">
+                              Marked as completed by {ticket.manualEntry?.markedByRole === 'SUPER_ADMIN' ? 'Super Admin' : 'HOD'}
+                            </span>
+                          )}
+
                           {ticket.status === 'REJECTED' && (
                             <span className="px-2.5 py-0.5 rounded-full bg-rose-500/10 text-rose-600 text-[10px] font-black">
                               {(ticket.applicantType === 'OFFICE' || ticket.facultyType === 'OFFICE' || ticket.aoAction) ? 'Rejected by AO' : 'Rejected by HOD'}
@@ -1915,7 +1926,11 @@ const FacultyDashboard = () => {
 
                         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-customText-muted">
                           <span><strong>Date:</strong> {ticket.date || ticket.appliedDate}</span>
-                          <span><strong>Applied:</strong> {ticket.appliedDate} {ticket.appliedTime}</span>
+                          {ticket.type === MANUAL_PERMISSION_TYPE ? (
+                            <span><strong>Marked by:</strong> {ticket.manualEntry?.markedByName || '—'} on {ticket.appliedDate}</span>
+                          ) : (
+                            <span><strong>Applied:</strong> {ticket.appliedDate} {ticket.appliedTime}</span>
+                          )}
                           {ticket.aoAction?.aoName && (
                             <span><strong>AO:</strong> {ticket.aoAction.aoName}</span>
                           )}
@@ -1931,6 +1946,7 @@ const FacultyDashboard = () => {
 
                       {/* Right: Actions */}
                       <div className="flex items-center gap-2 shrink-0">
+                        {ticket.type !== MANUAL_PERMISSION_TYPE && (
                         <button
                           type="button"
                           onClick={() => setSelectedTicketForModal(ticket)}
@@ -1939,6 +1955,7 @@ const FacultyDashboard = () => {
                           <FileText size={15} />
                           <span>View Official Slip</span>
                         </button>
+                        )}
                       </div>
 
                     </div>
