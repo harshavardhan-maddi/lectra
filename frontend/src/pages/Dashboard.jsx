@@ -2640,6 +2640,10 @@ const Dashboard = ({ initialTab }) => {
                             <span className="text-[10px] font-bold text-customText-muted uppercase block">Wanted To Go Area</span>
                             <p className="font-black text-emerald-600 dark:text-emerald-400">{ticket.destinationArea || ticket.destination}</p>
                           </div>
+                          <div className="col-span-2">
+                            <span className="text-[10px] font-bold text-customText-muted uppercase block">Time Out of Block</span>
+                            <p className="font-black text-slate-800 dark:text-slate-100">{ticket.leaveTime || '—'}</p>
+                          </div>
                         </div>
                         <div className="pt-1 border-t border-emerald-500/20">
                           <span className="text-[10px] font-bold text-customText-muted uppercase block">Reason for that:</span>

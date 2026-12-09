@@ -148,7 +148,7 @@ const Login = () => {
   const [isVerifyingBlock, setIsVerifyingBlock] = useState(false);
   const [presentBlock, setPresentBlock] = useState('');
   const [destinationArea, setDestinationArea] = useState('');
-  const [movementTime, setMovementTime] = useState(getCurrentTimeHHMM());
+  const [movementTime, setMovementTime] = useState(''); // student must enter the time explicitly
   const [blockReason, setBlockReason] = useState('');
   const [isSubmittingBlock, setIsSubmittingBlock] = useState(false);
   const [submittedBlockTicket, setSubmittedBlockTicket] = useState(null);
@@ -668,7 +668,11 @@ const Login = () => {
       setBlockVerifyError('Applications are closed for today. Out of block requests cannot be submitted after 4:10 PM.');
       return;
     }
-    if (movementTime && isPastTimeToday(movementTime)) {
+    if (!movementTime) {
+      setBlockVerifyError('Please enter the time you want to go out of block.');
+      return;
+    }
+    if (isPastTimeToday(movementTime)) {
       setBlockVerifyError(`Cannot submit movement permission for a past time (${movementTime}). Please select current or future time.`);
       return;
     }
@@ -727,6 +731,7 @@ const Login = () => {
     setPresentBlock('');
     setDestinationArea('');
     setBlockReason('');
+    setMovementTime('');
     setBlockVerifyError('');
     setBlockStep(1);
     setSubmittedBlockTicket(null);
@@ -1483,6 +1488,20 @@ const Login = () => {
                             </button>
                           ))}
                         </div>
+                      </div>
+
+                      {/* Time of going out of block (required) */}
+                      <div className="space-y-1.5">
+                        <label className="block text-xs font-bold text-customText-muted dark:text-customText-mutedDark uppercase tracking-wider">
+                          Time of Going Out of Block *
+                        </label>
+                        <input
+                          type="time"
+                          value={movementTime}
+                          onChange={(e) => setMovementTime(e.target.value)}
+                          className="glass-input text-xs sm:text-sm font-bold py-2.5 w-full"
+                          required
+                        />
                       </div>
 
                       {/* Reason for that (Custom Text as requested) */}
